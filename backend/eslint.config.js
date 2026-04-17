@@ -1,0 +1,35 @@
+module.exports = [
+  {
+    files: ['**/*.js'],
+    ignores: ['node_modules/**', '*.config.js', '__tests__/**', '**/*.test.js', '**/*.spec.js'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        setTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearTimeout: 'readonly',
+        clearInterval: 'readonly',
+        require: 'readonly',
+        module: 'readonly',
+        exports: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
+        global: 'readonly',
+        Buffer: 'readonly',
+      },
+    },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      'no-console': 'off',
+      'consistent-return': 'off',
+      'no-shadow': 'warn',
+      'no-undef': 'error',
+      'no-empty': 'warn',
+      'prefer-const': 'warn',
+      'no-var': 'error',
+    },
+  },
+];

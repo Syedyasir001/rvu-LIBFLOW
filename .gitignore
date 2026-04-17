@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Environment variables (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Build outputs
+dist/
+build/
+*.bundle.js
+
+# Coverage
+coverage/
+
+# Lock files (optional - some prefer to commit these)
+# package-lock.json
+
+# Temporary files
+temp_clone/
+*.txt
+!package.json
+
+# Backend env (but keep example)
+backend/.env
+backend/backend_lint.txt

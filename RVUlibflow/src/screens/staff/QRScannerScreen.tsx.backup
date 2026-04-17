@@ -1,0 +1,97 @@
+import React from 'react';
+import { Modal, StyleSheet, View } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Text } from 'react-native-paper';
+
+import { CustomButton } from '../../components/CustomButton';
+import { spacing } from '../../constants/theme';
+import { appColors } from '../../theme';
+
+type QRScannerScreenProps = {
+  visible: boolean;
+  onClose: () => void;
+  onScanned: (studentId: string) => void;
+  onInvalid: () => void;
+};
+
+export function QRScannerScreen({ visible, onClose, onScanned, onInvalid }: QRScannerScreenProps) {
+  const [permission, requestPermission] = useCameraPermissions();
+  const [locked, setLocked] = React.useState(false);
+
+  const onBarcodeScanned = ({ data }: { data: string }) => {
+    if (locked) {
+      return;
+    }
+    setLocked(true);
+    try {
+      const parsed = JSON.parse(data);
+      if (!parsed?.studentId) {
+        onInvalid();
+      } else {
+        onScanned(String(parsed.studentId).toUpperCase());
+      }
+    } catch {
+      onInvalid();
+    } finally {
+      setTimeout(() => setLocked(false), 1200);
+    }
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <View style={styles.container}>
+        {!permission?.granted ? (
+          <View style={styles.permission}>
+            <Text style={styles.text}>Camera permission is required to scan QR</Text>
+            <CustomButton label="Allow Camera" onPress={requestPermission} />
+            <CustomButton label="Close" mode="outlined" onPress={onClose} />
+          </View>
+        ) : (
+          <>
+            <CameraView style={StyleSheet.absoluteFill} onBarcodeScanned={onBarcodeScanned} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} />
+            <View style={styles.overlay}>
+              <View style={styles.scanBox} />
+              <Text style={styles.scanText}>Align QR inside the box</Text>
+              <CustomButton label="Close Scanner" mode="outlined" onPress={onClose} />
+            </View>
+          </>
+        )}
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  permission: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+    gap: spacing.sm,
+    backgroundColor: appColors.background,
+  },
+  text: { color: appColors.text, textAlign: 'center' },
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    paddingHorizontal: spacing.lg,
+  },
+  scanBox: {
+    width: 240,
+    height: 240,
+    borderColor: '#fff',
+    borderWidth: 2,
+    borderRadius: 16,
+  },
+  scanText: {
+    color: '#fff',
+    fontWeight: '700',
+  },
+});
