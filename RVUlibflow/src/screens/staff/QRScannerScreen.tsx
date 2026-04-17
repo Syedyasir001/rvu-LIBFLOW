@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import {
+  Camera,
+  useCameraPermission,
+  useCameraDevice,
+  useCodeScanner,
+} from 'react-native-vision-camera';
 import { Text } from 'react-native-paper';
 
 import { CustomButton } from '../../components/CustomButton';
@@ -17,57 +22,74 @@ type QRScannerScreenProps = {
 };
 
 export function QRScannerScreen({ visible, onClose, onScanned, onInvalid }: QRScannerScreenProps) {
-  const [permission, requestPermission] = useCameraPermissions();
-  const [locked, setLocked] = React.useState(false);
+  const { hasPermission, requestPermission } = useCameraPermission();
+  const device = useCameraDevice('back');
+  const [locked, setLocked] = useState(false);
 
-  const onBarcodeScanned = ({ data }: { data: string }) => {
-    if (locked) {
-      return;
+  useEffect(() => {
+    if (!hasPermission) {
+      requestPermission();
     }
-    setLocked(true);
-    
-    const trimmedData = data.trim();
-    
-    try {
-      let validUsn: string | null = null;
-      
-      if (USN_REGEX.test(trimmedData)) {
-        validUsn = trimmedData.toUpperCase();
-      } else {
-        try {
-          const parsed = JSON.parse(data);
-          if (parsed?.usn && USN_REGEX.test(parsed.usn)) {
-            validUsn = String(parsed.usn).toUpperCase();
-          } else if (parsed?.studentId && USN_REGEX.test(parsed.studentId)) {
-            validUsn = String(parsed.studentId).toUpperCase();
+  }, [hasPermission, requestPermission]);
+
+  const codeScanner = useCodeScanner({
+    codeTypes: ['qr', 'ean-13'],
+    onCodeScanned: (codes) => {
+      if (locked || codes.length === 0) {
+        return;
+      }
+      const data = codes[0].value;
+      if (!data) return;
+
+      setLocked(true);
+      const trimmedData = data.trim();
+
+      try {
+        let validUsn: string | null = null;
+
+        if (USN_REGEX.test(trimmedData)) {
+          validUsn = trimmedData.toUpperCase();
+        } else {
+          try {
+            const parsed = JSON.parse(data);
+            if (parsed?.usn && USN_REGEX.test(parsed.usn)) {
+              validUsn = String(parsed.usn).toUpperCase();
+            } else if (parsed?.studentId && USN_REGEX.test(parsed.studentId)) {
+              validUsn = String(parsed.studentId).toUpperCase();
+            }
+          } catch {
+            // Not JSON, ignore
           }
-        } catch {
-          // Not JSON, ignore
         }
+
+        if (validUsn) {
+          onScanned(validUsn);
+        } else {
+          onInvalid();
+        }
+      } finally {
+        setTimeout(() => setLocked(false), 1500);
       }
-      
-      if (validUsn) {
-        onScanned(validUsn);
-      } else {
-        onInvalid();
-      }
-    } finally {
-      setTimeout(() => setLocked(false), 1500);
-    }
-  };
+    },
+  });
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.container}>
-        {!permission?.granted ? (
+        {!hasPermission || device == null ? (
           <View style={styles.permission}>
-            <Text style={styles.text}>Camera permission is required to scan QR</Text>
+            <Text style={styles.text}>Camera permission or device is unavailable</Text>
             <CustomButton label="Allow Camera" onPress={requestPermission} />
             <CustomButton label="Close" mode="outlined" onPress={onClose} />
           </View>
         ) : (
           <>
-            <CameraView style={StyleSheet.absoluteFill} onBarcodeScanned={onBarcodeScanned} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} />
+            <Camera
+              style={StyleSheet.absoluteFill}
+              device={device}
+              isActive={visible}
+              codeScanner={codeScanner}
+            />
             <View style={styles.overlay}>
               <View style={styles.scanBox} />
               <Text style={styles.scanText}>Align QR inside the box</Text>

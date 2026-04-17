@@ -1,6 +1,6 @@
-import React, { useRef, useCallback } from 'react';
-import { StyleSheet, View, Image } from 'react-native';
-import QRCode from 'qrcode';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 import { Text } from 'react-native-paper';
 
 import { AppCard } from '../../components/AppCard';
@@ -14,43 +14,29 @@ import { appColors } from '../../theme';
 export function StudentQRScreen() {
   const email = useAuthStore((state) => state.email);
   const userName = useAuthStore((state) => state.userName);
-  const [qrDataUrl, setQrDataUrl] = React.useState<string>('');
-  const viewShotRef = useRef<View>(null);
   const studentId = React.useMemo(() => {
     const id = (email.split('@')[0] || 'rvu-user').toUpperCase().replace(/[^A-Z0-9]/g, '');
     return id || 'RVUUSER';
   }, [email]);
+  const [refreshKey, setRefreshKey] = React.useState(0);
 
-  const generateQR = useCallback(async () => {
-    try {
-      const qrValue = JSON.stringify({ studentId, timestamp: Date.now() });
-      const dataUrl = await QRCode.toDataURL(qrValue, {
-        width: 220,
-        margin: 2,
-        color: { dark: '#000000', light: '#ffffff' },
-      });
-      setQrDataUrl(dataUrl);
-    } catch (error) {
-      console.error('QR generation error:', error);
-    }
-  }, [studentId]);
-
-  React.useEffect(() => {
-    generateQR();
-  }, [generateQR]);
+  const qrValue = JSON.stringify({ studentId, timestamp: Date.now(), key: refreshKey });
 
   return (
     <ScreenContainer>
       <AppHeader title="My QR" subtitle="Show this QR to staff at entry/exit" />
       <AppCard title="Student QR Pass">
-        <View style={styles.qrWrap} ref={viewShotRef}>
-          {qrDataUrl ? (
-            <Image source={{ uri: qrDataUrl }} style={styles.qrImage} />
-          ) : null}
+        <View style={styles.qrWrap}>
+          <QRCode
+            value={qrValue}
+            size={220}
+            backgroundColor="#ffffff"
+            color="#000000"
+          />
         </View>
         <Text style={styles.name}>{userName}</Text>
         <Text style={styles.id}>{studentId}</Text>
-        <CustomButton label="Refresh" onPress={generateQR} />
+        <CustomButton label="Refresh" onPress={() => setRefreshKey(k => k + 1)} />
       </AppCard>
     </ScreenContainer>
   );
@@ -63,10 +49,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     padding: 8,
     borderRadius: 8,
-  },
-  qrImage: {
-    width: 220,
-    height: 220,
   },
   name: {
     fontWeight: '700',
