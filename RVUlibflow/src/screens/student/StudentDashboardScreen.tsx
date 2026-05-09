@@ -19,12 +19,12 @@ type MetricCard = {
 
 export function StudentDashboardScreen() {
   const userName = useAuthStore(state => state.userName);
-  const students = useLibraryStore(state => state.students);
-  const logs = useLibraryStore(state => state.logs);
-  const books = useLibraryStore(state => state.books);
-  const fallbackId = students[0]?.id;
+  const students = useLibraryStore(state => state.students) || [];
+  const logs = useLibraryStore(state => state.logs) || [];
+  const books = useLibraryStore(state => state.books) || [];
+  const fallbackId = students && students.length > 0 ? students[0]?.id : undefined;
   const studentId =
-    students.find(student => student.name === userName)?.id ?? fallbackId;
+    students?.find(student => student.name === userName)?.id ?? fallbackId;
 
   const totalVisits = logs.filter(log => log.studentId === studentId).length;
   const borrowedBooks = books.filter(
@@ -40,7 +40,7 @@ export function StudentDashboardScreen() {
   );
   const totalFine = books
     .filter(book => book.studentId === studentId)
-    .reduce((sum, book) => sum + (book.fine ?? 0), 0);
+    .reduce((sum, book) => sum + (book.fineAmount ?? 0), 0);
   const metrics = React.useMemo<MetricCard[]>(
     () => [
       { key: 'visits', title: 'Total Visits', value: totalVisits },

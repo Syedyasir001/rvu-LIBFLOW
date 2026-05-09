@@ -20,7 +20,7 @@ const app = express();
 // Initialize CRON jobs safely
 require('./config/cronJobs')();
 
-// ─── Security Middleware ───────────────────────────────────────────────────────
+// ─── Security Middleware ───────────────────────────────────────────
 
 app.use(helmet({
   contentSecurityPolicy: {
@@ -53,7 +53,12 @@ if (allowedOrigins.length > 0) {
     }
   };
 } else {
-  corsOptions.origin = false;
+  // In development, allow all origins
+  if (process.env.NODE_ENV !== 'production') {
+    corsOptions.origin = true;
+  } else {
+    corsOptions.origin = false;
+  }
 }
 
 app.use(cors(corsOptions));
@@ -68,23 +73,23 @@ const apiLimiter = rateLimit({
 
 app.use('/api/', apiLimiter);
 
-// ─── Request Parsing ──────────────────────────────────────────────────────────
+// ─── Request Parsing ──────────────────────────────────────────────
 
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// ─── Logging ──────────────────────────────────────────────────────────────────
+// ─── Logging ──────────────────────────────────────────────────────
 
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'));
 }
 
-// ─── Rate Limiting (auth routes only) ─────────────────────────────────────────
+// ─── Rate Limiting (auth routes only) ─────────────────────────────────
 
 // Limiters are now applied directly in the routes to prevent blocking NAT IPs generically
-// and to allow route-specific context rate limiting (e.g. email/phone specific)
+// and to allow route-specific context rate limiting (e.g. email specific)
 
-// ─── Routes ───────────────────────────────────────────────────────────────────
+// ─── Routes ───────────────────────────────────────────────────
 
 app.use('/api/auth',    authRoutes);
 app.use('/api/student', studentRoutes);
@@ -92,10 +97,27 @@ app.use('/api/staff',   staffRoutes);
 app.use('/api/entry',   entryRoutes);
 app.use('/api/books',   bookRoutes);
 
-// ─── Health Check ─────────────────────────────────────────────────────────────
+// ─── Health Check ─────────────────────────────────────────────
 
 const { swaggerSpec } = require('./swagger');
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// Swagger docs protected with basic authentication in production
+const swaggerAuth = (req, res, next) => {
+  if (process.env.NODE_ENV === 'production') {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Basic ')) {
+      res.setHeader('WWW-Authenticate', 'Basic realm="Swagger Docs"');
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const credentials = Buffer.from(authHeader.split(' ')[1], 'base64').toString().split(':');
+    const username = process.env.SWAGGER_USER || 'admin';
+    const password = process.env.SWAGGER_PASSWORD || 'rvulibflow2024';
+    if (credentials[0] !== username || credentials[1] !== password) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  }
+  next();
+};
+app.use('/api-docs', swaggerAuth, swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.get('/health', (_req, res) => {
   res.status(200).json({
@@ -109,7 +131,7 @@ app.get('/health', (_req, res) => {
   });
 });
 
-// ─── 404 Handler ──────────────────────────────────────────────────────────────
+// ─── 404 Handler ──────────────────────────────────────────────
 
 app.use((req, res) => {
   res.status(404).json({
@@ -119,7 +141,7 @@ app.use((req, res) => {
   });
 });
 
-// ─── Global Error Handler ─────────────────────────────────────────────────────
+// ─── Global Error Handler ─────────────────────────────────────────────
 
 app.use((err, req, res, _next) => {
   console.error('❌  Unhandled error:', err);

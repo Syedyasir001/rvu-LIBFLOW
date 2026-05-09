@@ -29,7 +29,7 @@ const staffScreenOptions = ({ route }: { route: { name: keyof StaffTabParamList 
 
 export function StaffTabs() {
   return (
-    <Tab.Navigator screenOptions={staffScreenOptions} initialRouteName="StaffDashboard">
+    <Tab.Navigator id="StaffTabs" screenOptions={staffScreenOptions} initialRouteName="StaffDashboard">
       <Tab.Screen
         name="StaffDashboard"
         getComponent={() => require('../screens/staff/StaffDashboardScreen').StaffDashboardScreen}

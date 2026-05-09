@@ -1,3 +1,5 @@
+const { stopMongoMemoryServer } = require('./src/test-support/mongoMemory');
+
 module.exports = async () => {
-  await global.__MONGOINSTANCE__.stop();
+  await stopMongoMemoryServer();
 };

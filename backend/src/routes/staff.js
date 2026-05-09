@@ -18,7 +18,6 @@ router.patch(
   '/profile',
   [
     body('name').optional().trim().isLength({ min: 2, max: 100 }).withMessage('Name must be 2–100 characters'),
-    body('phone').optional().matches(/^\+91[6-9]\d{9}$/).withMessage('Invalid phone format'),
   ],
   validate,
   ctrl.updateProfile

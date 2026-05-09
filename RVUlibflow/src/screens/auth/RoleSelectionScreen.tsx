@@ -76,7 +76,7 @@ export function RoleSelectionScreen({ navigation }: Props) {
   const onSelectRole = React.useCallback(
     (role: UserRole) => {
       setSelectedRole(role);
-      navigation.navigate('Login');
+      navigation.navigate('AuthOptions', { role });
     },
     [navigation, setSelectedRole],
   );

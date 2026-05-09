@@ -58,7 +58,7 @@ export function OverdueReportScreen() {
           <AppCard title={item.title} subtitle={`${item.studentName} (${item.studentId})`}>
             <Text>Due: {formatDate(item.dueDate)}</Text>
             <Text>Days overdue: {getOverdueDays(item.dueDate)}</Text>
-            <Text style={styles.fine}>Fine: ₹{item.fine ?? 0}</Text>
+            <Text style={styles.fine}>Fine: ₹{item.fineAmount ?? 0}</Text>
           </AppCard>
         )}
       />

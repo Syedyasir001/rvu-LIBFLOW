@@ -19,16 +19,6 @@ const studentSchema = new mongoose.Schema(
       required: [true, 'Password is required'],
       select: false,          // never returned by default
     },
-    phone: {
-      type: String,
-      required: [true, 'Phone number is required'],
-      unique: true,
-      match: [/^\+91[6-9]\d{9}$/, 'Phone must be a valid Indian mobile in E.164 format'],
-    },
-    isPhoneVerified: {
-      type: Boolean,
-      default: false,
-    },
     role: {
       type: String,
       enum: ['student'],

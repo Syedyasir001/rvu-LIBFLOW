@@ -12,12 +12,12 @@ import { useAuthStore } from '../../store/authStore';
 import { appColors } from '../../theme';
 
 export function StudentQRScreen() {
-  const email = useAuthStore((state) => state.email);
+  const userEmail = useAuthStore((state) => state.userEmail);
   const userName = useAuthStore((state) => state.userName);
   const studentId = React.useMemo(() => {
-    const id = (email.split('@')[0] || 'rvu-user').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const id = (userEmail.split('@')[0] || 'rvu-user').toUpperCase().replace(/[^A-Z0-9]/g, '');
     return id || 'RVUUSER';
-  }, [email]);
+  }, [userEmail]);
   const [refreshKey, setRefreshKey] = React.useState(0);
 
   const qrValue = JSON.stringify({ studentId, timestamp: Date.now(), key: refreshKey });

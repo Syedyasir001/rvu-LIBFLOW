@@ -12,7 +12,7 @@ import { CustomButton } from '../../components/CustomButton';
 import { spacing } from '../../constants/theme';
 import { appColors } from '../../theme';
 
-const USN_REGEX = /^[0-9A-Za-z]{5,20}$/;
+const USN_REGEX = /^1RUA\d{2}[A-Z]{2,5}\d{3,4}$/;
 
 type QRScannerScreenProps = {
   visible: boolean;
@@ -38,6 +38,7 @@ export function QRScannerScreen({ visible, onClose, onScanned, onInvalid }: QRSc
       if (locked || codes.length === 0) {
         return;
       }
+
       const data = codes[0].value;
       if (!data) return;
 
@@ -68,7 +69,10 @@ export function QRScannerScreen({ visible, onClose, onScanned, onInvalid }: QRSc
           onInvalid();
         }
       } finally {
-        setTimeout(() => setLocked(false), 1500);
+        setTimeout(() => {
+          setLocked(false);
+          onClose();
+        }, 1500);
       }
     },
   });

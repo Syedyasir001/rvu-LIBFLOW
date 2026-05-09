@@ -11,7 +11,6 @@ import { spacing } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
 import { appColors } from '../../theme';
 import type { AuthStackParamList } from '../../types/navigation';
-import { sha256 } from '../../utils/security';
 import {
   extractNameFromEmail,
   isValidUniversityEmail,
@@ -23,6 +22,7 @@ export function LoginScreen({ navigation }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const selectedRole = useAuthStore(state => state.selectedRole);
   const login = useAuthStore(state => state.login);
   const role = selectedRole ?? 'student';
@@ -48,9 +48,15 @@ export function LoginScreen({ navigation }: Props) {
       return;
     }
     const finalName = extractNameFromEmail(normalized);
-    const passwordHash = await sha256(password.trim());
     setError('');
-    await login(role, finalName, normalized, passwordHash);
+    setLoading(true);
+    try {
+      await login(role, finalName, normalized, password.trim());
+    } catch {
+      // Error is handled by the login function
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -96,15 +102,24 @@ export function LoginScreen({ navigation }: Props) {
         </Text>
 
         <CustomButton
-          label="Continue"
+          label={loading ? 'Logging in...' : 'Continue'}
           onPress={handleLogin}
           style={styles.button}
+          disabled={loading}
+          loading={loading}
         />
         <Text
           style={styles.forgotText}
           onPress={() => navigation.navigate('ForgotPassword')}
         >
           Forgot password?
+        </Text>
+        <Text
+
+          style={styles.linkText}
+          onPress={() => navigation.navigate('Register', { role: role })}
+        >
+          Don't have an account? Register
         </Text>
       </View>
     </ScreenContainer>
@@ -139,6 +154,12 @@ const styles = StyleSheet.create({
     color: appColors.text,
     textDecorationLine: 'underline',
     marginTop: 4,
+  },
+  linkText: {
+    color: appColors.primary,
+    textDecorationLine: 'underline',
+    textAlign: 'center',
+    marginTop: 8,
   },
   button: {
     marginVertical: spacing.lg,

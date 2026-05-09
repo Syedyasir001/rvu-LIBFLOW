@@ -30,7 +30,7 @@ const studentScreenOptions = ({ route }: { route: { name: keyof StudentTabParamL
 
 export function StudentTabs() {
   return (
-    <Tab.Navigator screenOptions={studentScreenOptions} initialRouteName="StudentDashboard">
+    <Tab.Navigator id="StudentTabs" screenOptions={studentScreenOptions} initialRouteName="StudentDashboard">
       <Tab.Screen
         name="StudentDashboard"
         getComponent={() => require('../screens/student/StudentDashboardScreen').StudentDashboardScreen}
@@ -47,14 +47,14 @@ export function StudentTabs() {
         options={{ title: 'Books' }}
       />
       <Tab.Screen
-        name="StudentProfile"
-        getComponent={() => require('../screens/student/StudentProfileScreen').StudentProfileScreen}
-        options={{ title: 'Profile' }}
-      />
-      <Tab.Screen
         name="StudentCatalogue"
         getComponent={() => require('../screens/student/BookCatalogueScreen').BookCatalogueScreen}
         options={{ title: 'Catalogue' }}
+      />
+      <Tab.Screen
+        name="StudentProfile"
+        getComponent={() => require('../screens/student/StudentProfileScreen').StudentProfileScreen}
+        options={{ title: 'Profile' }}
       />
       <Tab.Screen
         name="StudentQR"

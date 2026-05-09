@@ -9,11 +9,12 @@ import { AnimatedCard } from '../../components/AnimatedCard';
 import { spacing } from '../../constants/theme';
 import { useLibraryStore } from '../../store/libraryStore';
 import { appColors } from '../../theme';
+import type { BookItem } from '../../types/models';
 
 export function BookCatalogueScreen() {
   const catalogue = useLibraryStore(state => state.catalogue);
   const [query, setQuery] = React.useState('');
-  const [selected, setSelected] = React.useState<any>(null);
+  const [selected, setSelected] = React.useState<BookItem | null>(null);
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();

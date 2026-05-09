@@ -3,9 +3,8 @@ const Staff        = require('../models/Staff');
 const Student      = require('../models/Student');
 const EntryLog     = require('../models/EntryLog');
 const BorrowRecord = require('../models/BorrowRecord');
-const { sendOtp }  = require('../config/twilio');
 
-// ─── Controllers ──────────────────────────────────────────────────────────────
+// ─── Controllers ──────────────────────────────────────────────────────
 
 /**
  * GET /api/staff/profile
@@ -31,7 +30,7 @@ async function getProfile(req, res, next) {
  */
 async function updateProfile(req, res, next) {
   try {
-    const { name, phone } = req.body;
+    const { name } = req.body;
     const staff = await Staff.findById(req.user.id);
     if (!staff) {
       return res.status(404).json({ success: false, error: 'Not found', message: 'Staff not found' });
@@ -39,27 +38,6 @@ async function updateProfile(req, res, next) {
 
     const updateFields = {};
     if (name) updateFields.name = name;
-
-    if (phone && phone !== staff.phone) {
-      if (!/^\+91[6-9]\d{9}$/.test(phone)) {
-        return res.status(422).json({
-          success: false,
-          error: 'Validation failed',
-          message: 'Phone must be a valid Indian mobile in E.164 format',
-        });
-      }
-      const existing = await Staff.findOne({ phone });
-      if (existing) {
-        return res.status(409).json({
-          success: false,
-          error: 'Conflict',
-          message: 'This phone number is already in use',
-        });
-      }
-      updateFields.phone           = phone;
-      updateFields.isPhoneVerified = false;
-      await sendOtp(phone);
-    }
 
     const updated = await Staff.findByIdAndUpdate(
       req.user.id,
@@ -69,9 +47,7 @@ async function updateProfile(req, res, next) {
 
     return res.status(200).json({
       success: true,
-      message: phone && phone !== staff.phone
-        ? 'Profile updated. OTP sent to new phone number for verification.'
-        : 'Profile updated successfully',
+      message: 'Profile updated successfully',
       data: updated,
     });
   } catch (err) {
@@ -130,16 +106,18 @@ async function getDashboard(req, res, next) {
 async function getStudents(req, res, next) {
   try {
     const { search } = req.query;
-    const page  = Math.max(1, parseInt(req.query.page,  10) || 1);
-    const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
+      const page  = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
     const skip  = (page - 1) * limit;
 
     const filter = { isActive: true };
     if (search) {
+      // Escape special regex characters to prevent ReDoS and injection
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
-        { name:  { $regex: search, $options: 'i' } },
-        { usn:   { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
+        { name: { $regex: escapedSearch, $options: 'i' } },
+        { usn: { $regex: escapedSearch, $options: 'i' } },
+        { email: { $regex: escapedSearch, $options: 'i' } },
       ];
     }
 

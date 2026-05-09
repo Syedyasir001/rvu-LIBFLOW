@@ -46,7 +46,9 @@ async function getBooks(req, res, next) {
       filter.status = status;
     }
     if (search) {
-      const searchRegex = { $regex: search, $options: 'i' };
+      // Escape special regex characters to prevent ReDoS and injection
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const searchRegex = { $regex: escapedSearch, $options: 'i' };
       const [matchingBooks, matchingStudents] = await Promise.all([
         Book.find({
           $or: [
@@ -246,18 +248,31 @@ async function returnBook(req, res, next) {
  */
 async function getOverdueBooks(req, res, next) {
   try {
-    const records = await BorrowRecord.find({ status: 'overdue' })
-      .sort({ dueDate: 1 })
-      .populate('studentId', 'name usn phone')
-      .populate('book', 'title author isbn')
-      .populate('issuedBy', 'name');
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
+    const skip = (page - 1) * limit;
+
+    const [records, total] = await Promise.all([
+      BorrowRecord.find({ status: 'overdue' })
+        .sort({ dueDate: 1 })
+        .skip(skip)
+        .limit(limit)
+        .populate('studentId', 'name usn')
+        .populate('book', 'title author isbn')
+        .populate('issuedBy', 'name'),
+      BorrowRecord.countDocuments({ status: 'overdue' })
+    ]);
 
     const enriched = records.map(appendDynamicOverdue);
 
     return res.status(200).json({
       success: true,
       message: 'Overdue books fetched',
-      data: { count: enriched.length, records: enriched },
+      data: {
+        count: enriched.length,
+        records: enriched,
+        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      },
     });
   } catch (err) {
     next(err);

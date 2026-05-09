@@ -2,7 +2,6 @@ export type EntryLog = {
   id: string;
   studentId: string;
   studentName: string;
-  date: string;
   entryTime: string;
   exitTime?: string;
 };
@@ -20,14 +19,17 @@ export type BorrowRecord = {
   dueDate: string;
   returnedDate?: string;
   status: BookStatus;
-  fine?: number;
+  fineAmount?: number;
 };
 
 export type StudentProfile = {
   id: string;
   name: string;
-  department: string;
-  year: string;
+  usn?: string;
+  branch?: string;
+  semester?: number;
+  section?: string;
+  department?: string; // Keep for backward compatibility
   contactNumber?: string;
 };
 

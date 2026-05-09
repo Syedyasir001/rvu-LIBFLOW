@@ -14,8 +14,8 @@ const options = {
     },
     servers: [
       {
-        url: 'http://localhost:3000',
-        description: 'Development server',
+        url: process.env.API_URL || 'http://localhost:3000',
+        description: process.env.NODE_ENV === 'production' ? 'Production server' : 'Development server',
       },
     ],
     components: {
@@ -32,7 +32,6 @@ const options = {
           properties: {
             name: { type: 'string' },
             email: { type: 'string' },
-            phone: { type: 'string' },
             usn: { type: 'string' },
             branch: { type: 'string' },
             semester: { type: 'integer' },
@@ -44,7 +43,6 @@ const options = {
           properties: {
             name: { type: 'string' },
             email: { type: 'string' },
-            phone: { type: 'string' },
             staffId: { type: 'string' },
             department: { type: 'string' },
             designation: { type: 'string' },
@@ -75,7 +73,7 @@ const options = {
     },
     security: [{ bearerAuth: [] }],
     paths: {
-      '/api/auth/register/student': {
+              '/api/auth/register/student': {
         post: {
           summary: 'Register a new student',
           tags: ['Authentication'],
@@ -85,12 +83,11 @@ const options = {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['name', 'email', 'password', 'phone', 'usn', 'branch', 'semester', 'section'],
+                  required: ['name', 'email', 'password', 'usn', 'branch', 'semester', 'section'],
                   properties: {
                     name: { type: 'string' },
                     email: { type: 'string' },
                     password: { type: 'string' },
-                    phone: { type: 'string' },
                     usn: { type: 'string' },
                     branch: { type: 'string' },
                     semester: { type: 'integer' },
@@ -116,15 +113,11 @@ const options = {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['name', 'email', 'password', 'phone', 'staffId', 'department', 'designation'],
+                  required: ['name', 'email', 'password'],
                   properties: {
                     name: { type: 'string' },
                     email: { type: 'string' },
                     password: { type: 'string' },
-                    phone: { type: 'string' },
-                    staffId: { type: 'string' },
-                    department: { type: 'string' },
-                    designation: { type: 'string' },
                   },
                 },
               },
@@ -136,9 +129,9 @@ const options = {
           },
         },
       },
-      '/api/auth/login': {
+              '/api/auth/login': {
         post: {
-          summary: 'Login to get OTP',
+          summary: 'Login and get tokens',
           tags: ['Authentication'],
           requestBody: {
             required: true,
@@ -156,33 +149,8 @@ const options = {
             },
           },
           responses: {
-            200: { description: 'OTP sent to phone' },
-            401: { description: 'Invalid credentials' },
-          },
-        },
-      },
-      '/api/auth/login/verify-otp': {
-        post: {
-          summary: 'Verify OTP and get tokens',
-          tags: ['Authentication'],
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['phone', 'code'],
-                  properties: {
-                    phone: { type: 'string' },
-                    code: { type: 'string' },
-                  },
-                },
-              },
-            },
-          },
-          responses: {
             200: { description: 'Login successful, tokens returned' },
-            400: { description: 'Invalid OTP' },
+            401: { description: 'Invalid credentials' },
           },
         },
       },
@@ -435,7 +403,6 @@ const options = {
                   type: 'object',
                   properties: {
                     name: { type: 'string' },
-                    phone: { type: 'string' },
                   },
                 },
               },

@@ -12,7 +12,7 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { spacing } from '../../constants/theme';
 import { appColors } from '../../theme';
 import { QRScannerScreen } from './QRScannerScreen';
-import { scanUsn } from '../../services/entryService';
+import { scanUsn, getInsideStudents } from '../../services/entryService';
 import { useAuthStore } from '../../store/authStore';
 
 type ScanResult = {
@@ -45,13 +45,10 @@ export function EntryManagementScreen() {
   const loadInsideStudents = React.useCallback(async () => {
     if (!token) return;
     try {
-      const response = await fetch('http://localhost:3000/api/entry/inside', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await response.json();
-      if (data.success) {
-        setCurrentInside(data.data.students || []);
-        setCapacity(data.data.capacity || 100);
+      const result = await getInsideStudents(token);
+      if (result.success && result.data) {
+        setCurrentInside(result.data.students || []);
+        setCapacity(result.data.capacity || 100);
         setNetworkError(null);
       }
     } catch {
@@ -89,7 +86,7 @@ export function EntryManagementScreen() {
           message: result.message || 'An error occurred',
         });
       }
-    } catch (error) {
+    } catch {
       setScanResult({
         visible: true,
         loading: false,

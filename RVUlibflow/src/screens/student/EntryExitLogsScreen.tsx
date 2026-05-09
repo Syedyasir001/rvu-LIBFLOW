@@ -12,15 +12,12 @@ import { useLibraryStore } from '../../store/libraryStore';
 import { formatDate } from '../../utils/dateTime';
 
 function toDuration(entryTime: string, exitTime?: string) {
-  if (!exitTime) {
-    return '—';
-  }
-  const [eh, em] = entryTime.split(':').map(Number);
-  const [xh, xm] = exitTime.split(':').map(Number);
-  const mins = xh * 60 + xm - (eh * 60 + em);
-  if (mins <= 0) {
-    return '—';
-  }
+  if (!exitTime) return '—';
+  const entry = new Date(entryTime);
+  const exit = new Date(exitTime);
+  if (isNaN(entry.getTime()) || isNaN(exit.getTime())) return '—';
+  const mins = Math.floor((exit.getTime() - entry.getTime()) / 60000);
+  if (mins <= 0) return '—';
   const h = Math.floor(mins / 60);
   const m = mins % 60;
   return `${h}h ${m}m`;
@@ -54,7 +51,7 @@ export function EntryExitLogsScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item: log }) => (
             <ListItem
-              title={formatDate(log.date)}
+              title={formatDate(log.entryTime)}
               leftMeta={`In: ${log.entryTime}`}
               rightMeta={`Out: ${log.exitTime ?? '--'} | Duration: ${toDuration(log.entryTime, log.exitTime)}`}
             />

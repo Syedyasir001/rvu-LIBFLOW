@@ -1,4 +1,10 @@
 {
+  "scripts": {
+    "start": "npm start --prefix backend",
+    "backend": "npm start --prefix backend",
+    "frontend": "npm start --prefix RVUlibflow",
+    "dev": "npm run dev --prefix backend"
+  },
   "dependencies": {
     "dotenv": "^17.4.0",
     "mongoose": "^9.4.1"

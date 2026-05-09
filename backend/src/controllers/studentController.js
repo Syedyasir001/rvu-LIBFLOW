@@ -3,27 +3,13 @@ const Student      = require('../models/Student');
 const EntryLog     = require('../models/EntryLog');
 const BorrowRecord = require('../models/BorrowRecord');
 const Book         = require('../models/Book');
-const { sendOtp }  = require('../config/twilio');
 
-function appendDynamicOverdue(record) {
-  const obj = record.toObject ? record.toObject() : record;
-  if (obj.status === 'returned') {
-    obj.daysOverdue = 0;
-    return obj;
-  }
-  
-  const now = new Date();
-  if (now > new Date(record.dueDate)) {
-    obj.daysOverdue = Math.ceil(
-      (now - new Date(record.dueDate)) / (1000 * 60 * 60 * 24)
-    );
-  } else {
-    obj.daysOverdue = 0;
-  }
-  return obj;
-}
+// Removed duplicate appendDynamicOverdue - using the one from bookController.js
 
-// ─── Controllers ──────────────────────────────────────────────────────────────
+// ─── Controllers ──────────────────────────────────────────────
+
+// Shared utility to optionally calculate active `daysOverdue` without mutating the database
+const { appendDynamicOverdue } = require('./bookController');
 
 /**
  * GET /api/student/profile
@@ -49,7 +35,7 @@ async function getProfile(req, res, next) {
  */
 async function updateProfile(req, res, next) {
   try {
-    const { name, phone, section, semester } = req.body;
+    const { name, section, semester } = req.body;
     const student = await Student.findById(req.user.id);
     if (!student) {
       return res.status(404).json({ success: false, error: 'Not found', message: 'Student not found' });
@@ -60,29 +46,6 @@ async function updateProfile(req, res, next) {
     if (section)  updateFields.section  = section.toUpperCase();
     if (semester) updateFields.semester = Number(semester);
 
-    if (phone && phone !== student.phone) {
-      // Validate phone format
-      if (!/^\+91[6-9]\d{9}$/.test(phone)) {
-        return res.status(422).json({
-          success: false,
-          error: 'Validation failed',
-          message: 'Phone must be a valid Indian mobile in E.164 format',
-        });
-      }
-      // Check uniqueness
-      const existing = await Student.findOne({ phone });
-      if (existing) {
-        return res.status(409).json({
-          success: false,
-          error: 'Conflict',
-          message: 'This phone number is already registered',
-        });
-      }
-      updateFields.phone           = phone;
-      updateFields.isPhoneVerified = false;
-      await sendOtp(phone);
-    }
-
     const updated = await Student.findByIdAndUpdate(
       req.user.id,
       { $set: updateFields },
@@ -91,9 +54,7 @@ async function updateProfile(req, res, next) {
 
     return res.status(200).json({
       success: true,
-      message: phone && phone !== student.phone
-        ? 'Profile updated. OTP sent to new phone number for verification.'
-        : 'Profile updated successfully',
+      message: 'Profile updated successfully',
       data: updated,
     });
   } catch (err) {
@@ -110,12 +71,12 @@ async function updateProfile(req, res, next) {
  */
 async function getEntryLogs(req, res, next) {
   try {
-    const page  = Math.max(1, parseInt(req.query.page,  10) || 1);
-    const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
-    const skip  = (page - 1) * limit;
+     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+     const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
+     const skip = (page - 1) * limit;
 
-    const [logs, total] = await Promise.all([
-      EntryLog.find({ studentId: req.user.id })
+     const [logs, total] = await Promise.all([
+       EntryLog.find({ studentId: req.user.id })
         .sort({ entryTime: -1 })
         .skip(skip)
         .limit(limit)
@@ -159,11 +120,11 @@ async function getEntryLogs(req, res, next) {
 async function getBorrowedBooks(req, res, next) {
   try {
     const { status } = req.query;
-    const page  = Math.max(1, parseInt(req.query.page,  10) || 1);
-    const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
-    const skip  = (page - 1) * limit;
+     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+     const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
+     const skip = (page - 1) * limit;
 
-    const filter = { studentId: req.user.id };
+     const filter = { studentId: req.user.id };
     if (status && status !== 'all') {
       filter.status = status;
     }
@@ -288,16 +249,18 @@ async function getFines(req, res, next) {
 async function getCatalogue(req, res, next) {
   try {
     const { search } = req.query;
-    const page  = Math.max(1, parseInt(req.query.page,  10) || 1);
-    const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
-    const skip  = (page - 1) * limit;
+     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+     const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
+     const skip = (page - 1) * limit;
 
-    const filter = {};
+     const filter = {};
     if (search) {
+      // Escape special regex characters to prevent ReDoS and injection
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
-        { title:  { $regex: search, $options: 'i' } },
-        { author: { $regex: search, $options: 'i' } },
-        { isbn:   { $regex: search, $options: 'i' } },
+         { title: { $regex: escapedSearch, $options: 'i' } },
+         { author: { $regex: escapedSearch, $options: 'i' } },
+         { isbn: { $regex: escapedSearch, $options: 'i' } },
       ];
     }
 

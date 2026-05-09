@@ -25,6 +25,9 @@ export function AnimatedCard({
         style,
         { transform: [{ scale }] },
       ]}
+      accessible={true}
+      accessibilityRole={onPress ? 'button' : 'summary'}
+      accessibilityLabel="Interactive card"
     >
       <Pressable
         onPress={onPress}
@@ -37,6 +40,8 @@ export function AnimatedCard({
         onPressOut={() =>
           Animated.spring(scale, { toValue: 1, useNativeDriver: true }).start()
         }
+        accessible={true}
+        accessibilityRole="button"
       >
         {children}
       </Pressable>

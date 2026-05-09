@@ -9,6 +9,7 @@ type CustomButtonProps = {
   onPress: () => void;
   mode?: 'text' | 'outlined' | 'contained';
   disabled?: boolean;
+  loading?: boolean;
   style?: any;
 };
 
@@ -17,6 +18,7 @@ export function CustomButton({
   onPress,
   mode = 'contained',
   disabled = false,
+  loading = false,
   style,
 }: CustomButtonProps) {
   const buttonColor = mode === 'contained' ? appColors.accent : undefined;
@@ -33,7 +35,8 @@ export function CustomButton({
       <Button
         mode={mode}
         onPress={onPress}
-        disabled={disabled}
+        disabled={disabled || loading}
+        loading={loading}
         buttonColor={buttonColor}
         textColor={textColor}
         style={styles.marginZero}

@@ -3,7 +3,9 @@ export type UserRole = 'student' | 'staff';
 export type AuthStackParamList = {
   Onboarding: undefined;
   RoleSelection: undefined;
-  Login: undefined;
+  AuthOptions: { role: UserRole };
+  Login: { role?: UserRole } | undefined;
+  Register: { role: UserRole };
   ForgotPassword: undefined;
 };
 

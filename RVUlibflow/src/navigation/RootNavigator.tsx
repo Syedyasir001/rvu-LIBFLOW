@@ -22,7 +22,7 @@ const navigationTheme = {
   colors: {
     ...DefaultTheme.colors,
     background: appColors.background,
-    primary: appColors.accent, // Using accent color for primary in navigation
+    primary: appColors.accent,
     card: appColors.surface,
     text: appColors.text,
     border: appColors.border,
@@ -30,29 +30,23 @@ const navigationTheme = {
 };
 
 export function RootNavigator() {
-  const isAuthReady = useAuthStore(state => state.isAuthReady);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-  const role = useAuthStore(state => state.role);
-  const rehydrateSession = useAuthStore(state => state.rehydrateSession);
+  const selectedRole = useAuthStore(state => state.selectedRole);
   const hydrate = useLibraryStore(state => state.hydrate);
-  const markOverdues = useLibraryStore(state => state.markOverdues);
   const [showSplash, setShowSplash] = React.useState(true);
 
   React.useEffect(() => {
-    rehydrateSession();
     const timer = setTimeout(() => setShowSplash(false), 1500);
     return () => clearTimeout(timer);
-  }, [rehydrateSession]);
+  }, []);
 
   React.useEffect(() => {
-    hydrate();
-  }, [hydrate]);
+    if (isAuthenticated) {
+      hydrate();
+    }
+  }, [isAuthenticated, hydrate]);
 
-  React.useEffect(() => {
-    markOverdues();
-  }, [markOverdues, isAuthenticated]);
-
-  if (showSplash || !isAuthReady) {
+  if (showSplash) {
     return <AppSplash />;
   }
 
@@ -61,8 +55,8 @@ export function RootNavigator() {
       {!isAuthenticated ? (
         <AuthStack />
       ) : (
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          {role === 'staff' ? (
+        <Stack.Navigator id="RootStack" screenOptions={{ headerShown: false }}>
+          {selectedRole === 'staff' ? (
             <Stack.Screen name="StaffApp" component={StaffTabs} />
           ) : (
             <Stack.Screen name="StudentApp" component={StudentTabs} />

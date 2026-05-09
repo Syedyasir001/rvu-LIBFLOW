@@ -17,12 +17,6 @@ const password = (field = 'password') =>
     .matches(/[A-Z]/).withMessage('Password must contain at least one uppercase letter')
     .matches(/[0-9]/).withMessage('Password must contain at least one number');
 
-const phone = () =>
-  body('phone')
-    .trim()
-    .notEmpty().withMessage('Phone number is required')
-    .matches(/^\+91[0-9]\d{9}$/).withMessage('Phone must be a valid Indian mobile in E.164 format (e.g. +919876543210)');
-
 const name = () =>
   body('name')
     .trim()
@@ -35,11 +29,10 @@ const registerStudentValidators = [
   name(),
   rvu_email(),
   password(),
-  phone(),
   body('usn')
     .trim()
     .notEmpty().withMessage('USN is required')
-    .matches(/^[A-Za-z]{2}\d{2}[A-Za-z]{2}\d{3}$/).withMessage('USN format invalid (e.g. RV23CS001)'),
+    .matches(/^1RUA\d{2}[A-Za-z]{2,5}\d{3,4}$/i).withMessage('USN format invalid (e.g. 1RUA24BCA0091)'),
   body('branch')
     .trim()
     .notEmpty().withMessage('Branch is required'),
@@ -56,17 +49,6 @@ const registerStaffValidators = [
   name(),
   rvu_email(),
   password(),
-  phone(),
-  body('staffId')
-    .trim()
-    .notEmpty().withMessage('Staff ID is required')
-    .matches(/^RVU-[A-Z]+-\d{3}$/i).withMessage('Staff ID format must be RVU-XXX-000 (e.g. RVU-LIB-001)'),
-  body('department')
-    .trim()
-    .notEmpty().withMessage('Department is required'),
-  body('designation')
-    .trim()
-    .notEmpty().withMessage('Designation is required'),
 ];
 
 const loginValidators = [
@@ -79,34 +61,6 @@ const loginValidators = [
     .notEmpty().withMessage('Password is required'),
 ];
 
-const verifyPhoneValidators = [
-  phone(),
-  body('code')
-    .trim()
-    .notEmpty().withMessage('OTP code is required')
-    .isLength({ min: 6, max: 6 }).withMessage('OTP must be exactly 6 digits')
-    .isNumeric().withMessage('OTP must be numeric'),
-  body('purpose')
-    .notEmpty().withMessage('Purpose is required')
-    .isIn(['login', 'register', 'password_reset']).withMessage('Invalid purpose'),
-];
-
-const resendOtpValidators = [
-  phone(),
-  body('purpose')
-    .notEmpty().withMessage('Purpose is required')
-    .isIn(['login', 'register', 'password_reset']).withMessage('Invalid purpose'),
-];
-
-const loginVerifyOtpValidators = [
-  phone(),
-  body('code')
-    .trim()
-    .notEmpty().withMessage('OTP code is required')
-    .isLength({ min: 6, max: 6 }).withMessage('OTP must be exactly 6 digits')
-    .isNumeric().withMessage('OTP must be numeric'),
-];
-
 const forgotPasswordValidators = [
   body('email')
     .trim()
@@ -115,12 +69,10 @@ const forgotPasswordValidators = [
 ];
 
 const resetPasswordValidators = [
-  phone(),
-  body('code')
+  body('email')
     .trim()
-    .notEmpty().withMessage('OTP code is required')
-    .isLength({ min: 6, max: 6 }).withMessage('OTP must be exactly 6 digits')
-    .isNumeric().withMessage('OTP must be numeric'),
+    .notEmpty().withMessage('Email is required')
+    .isEmail().withMessage('Invalid email format'),
   password('newPassword'),
 ];
 
@@ -157,9 +109,6 @@ module.exports = {
   registerStudentValidators,
   registerStaffValidators,
   loginValidators,
-  verifyPhoneValidators,
-  resendOtpValidators,
-  loginVerifyOtpValidators,
   forgotPasswordValidators,
   resetPasswordValidators,
   issueBookValidators,

@@ -82,7 +82,7 @@ class FineService {
                             FINE_PER_DAY,
                             ]
                         }, 
-                        "$fineAmount" 
+                        0
                     ] },
                     then: false,
                     else: "$finePaid"

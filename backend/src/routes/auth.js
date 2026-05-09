@@ -6,13 +6,12 @@ const validate = require('../middleware/validate');
 const verifyToken = require('../middleware/auth');
 const rateLimit = require('express-rate-limit');
 
-// Hybrid Rate Limiter: Keys off email/phone if provided, fallbacks to IP but prevents wholesale NAT blocking.
+// Hybrid Rate Limiter: Keys off email if provided, fallbacks to IP but prevents wholesale NAT blocking.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 min
   max: 10, // 10 attempts per identifier
   keyGenerator: (req) => {
     if (req.body.email) return req.body.email.toLowerCase();
-    if (req.body.phone) return req.body.phone;
     return req.ip; // Fallback
   },
   message: { success: false, error: 'Too many requests', message: 'Too many request attempts. Please try again later.' }
@@ -21,9 +20,6 @@ const {
   registerStudentValidators,
   registerStaffValidators,
   loginValidators,
-  verifyPhoneValidators,
-  resendOtpValidators,
-  loginVerifyOtpValidators,
   forgotPasswordValidators,
   resetPasswordValidators,
 } = require('../utils/validators');
@@ -46,24 +42,6 @@ router.post(
   ctrl.registerStaff
 );
 
-// POST /api/auth/verify-phone
-router.post(
-  '/verify-phone',
-  authLimiter,
-  verifyPhoneValidators,
-  validate,
-  ctrl.verifyPhone
-);
-
-// POST /api/auth/resend-otp
-router.post(
-  '/resend-otp',
-  authLimiter,
-  resendOtpValidators,
-  validate,
-  ctrl.resendOtp
-);
-
 // POST /api/auth/login
 router.post(
   '/login',
@@ -73,17 +51,21 @@ router.post(
   ctrl.login
 );
 
-// POST /api/auth/login/verify-otp
-router.post(
-  '/login/verify-otp',
-  authLimiter,
-  loginVerifyOtpValidators,
-  validate,
-  ctrl.loginVerifyOtp
-);
-
 // POST /api/auth/refresh-token
-router.post('/refresh-token', authLimiter, ctrl.refreshToken);
+router.post('/refresh-token', authLimiter, [
+  (req, res, next) => {
+    const refreshToken = req.body.refreshToken || req.body.token;
+    if (!refreshToken || typeof refreshToken !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'Bad Request',
+        message: 'Refresh token is required and must be a string',
+      });
+    }
+    req.body.refreshToken = refreshToken;
+    next();
+  }
+], ctrl.refreshToken);
 
 // POST /api/auth/logout  (protected)
 router.post('/logout', verifyToken, ctrl.logout);

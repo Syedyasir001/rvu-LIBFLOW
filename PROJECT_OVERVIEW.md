@@ -236,19 +236,17 @@ type BookItem = { id, title, author, isbn, totalCopies, availableCopies }
 ```
 
 ### Backend (Mongoose)
-- **Student** - name, email, password, phone, usn, branch, semester, section, department, isPhoneVerified, isActive
-- **Staff** - name, email, password, phone, staffId, department, designation, role, isPhoneVerified, isActive
+- **Student** - name, email, password, usn, branch, semester, section, department, isActive
+- **Staff** - name, email, password, staffId, department, designation, role, isActive
 - **Book** - title, author, isbn, totalCopies, availableCopies, shelfLocation, category
 - **BorrowRecord** - studentId, book, issuedBy, borrowDate, dueDate, returnedDate, status, fineAmount, finePaid
 - **EntryLog** - studentId/staffId, entryType, timestamp
 - **RefreshToken** - token, userId, role, expiresAt
-- **OTP** - phone, code, purpose, expiresAt
 
 ## Security Features
 
 - JWT-based authentication
 - Refresh token rotation
-- OTP 2FA via Twilio
 - Role-based access control
 - Rate limiting (configured)
 - Helmet HTTP headers

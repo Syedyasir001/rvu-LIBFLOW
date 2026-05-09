@@ -14,7 +14,7 @@ export function StaffDashboardScreen() {
   const logs = useLibraryStore(state => state.logs);
   const maxCapacity = useLibraryStore(state => state.maxCapacity);
   const studentsToday = new Set(
-    logs.filter(log => log.date === todayDate()).map(log => log.studentId),
+    logs.filter(log => log.entryTime === todayDate()).map(log => log.studentId),
   ).size;
   const activeInside = logs.filter(log => !log.exitTime).length;
   const ratio = activeInside / maxCapacity;

@@ -10,7 +10,7 @@ module.exports = {
   testMatch: ['**/__tests__/**/*.test.js', '**/*.test.js'],
   testTimeout: 60000,
   verbose: true,
-  forceExit: true,
+  setupFilesAfterEnv: ['./jest.setup.js'],
   globalSetup: './jest.globalSetup.js',
   globalTeardown: './jest.globalTeardown.js',
 };

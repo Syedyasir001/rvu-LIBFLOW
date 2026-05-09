@@ -31,8 +31,16 @@ router.post(
   ctrl.issueBook
 );
 
-// GET /api/books/overdue  (must come before /:id routes)
-router.get('/overdue', ctrl.getOverdueBooks);
+// GET /api/books/overdue (must come before /:id routes)
+router.get(
+  '/overdue',
+  [
+    query('page').optional().isInt({ min: 1 }).toInt(),
+    query('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
+  ],
+  validate,
+  ctrl.getOverdueBooks
+);
 
 // POST /api/books/:id/return
 router.post(

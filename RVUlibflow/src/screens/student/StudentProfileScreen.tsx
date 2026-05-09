@@ -25,9 +25,7 @@ export function StudentProfileScreen() {
     students.find(student => student.name === userName) ?? fallback;
   const [isEditing, setIsEditing] = React.useState(false);
   const [name, setName] = React.useState(profile?.name ?? userName);
-  const [contactNumber, setContactNumber] = React.useState(
-    profile?.contactNumber ?? '',
-  );
+  const [contactNumber, setContactNumber] = React.useState(profile?.contactNumber ?? '');
 
   React.useEffect(() => {
     setName(profile?.name ?? userName);
@@ -49,20 +47,19 @@ export function StudentProfileScreen() {
       <AppCard title={profile?.name ?? userName} glass={true}>
         {isEditing ? (
           <View style={styles.infoBlock}>
-            <InputField
-              label="Name"
-              value={name}
-              onChangeText={setName}
-              glass={true}
-            />
-            <InputField
-              label="Contact number"
-              value={contactNumber}
-              onChangeText={setContactNumber}
-              keyboardType="phone-pad"
-              glass={true}
-            />
-            <View style={styles.actions}>
+              <InputField
+                label="Name"
+                value={name}
+                onChangeText={setName}
+                glass={true}
+              />
+              <InputField
+                label="Contact Number"
+                value={contactNumber}
+                onChangeText={setContactNumber}
+                glass={true}
+              />
+              <View style={styles.actions}>
               <CustomButton
                 label="Save"
                 onPress={() => {
@@ -92,7 +89,9 @@ export function StudentProfileScreen() {
             <Text variant="bodyMedium">
               Department: {profile?.department ?? 'N/A'}
             </Text>
-            <Text variant="bodyMedium">Year: {profile?.year ?? 'N/A'}</Text>
+            <Text variant="bodyMedium">
+              Semester: {profile?.semester ?? 'N/A'}
+            </Text>
             <Text variant="bodyMedium">
               Contact: {profile?.contactNumber ?? '--'}
             </Text>

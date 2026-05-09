@@ -19,16 +19,6 @@ const staffSchema = new mongoose.Schema(
       required: [true, 'Password is required'],
       select: false,
     },
-    phone: {
-      type: String,
-      required: [true, 'Phone number is required'],
-      unique: true,
-      match: [/^\+91[6-9]\d{9}$/, 'Phone must be a valid Indian mobile in E.164 format'],
-    },
-    isPhoneVerified: {
-      type: Boolean,
-      default: false,
-    },
     role: {
       type: String,
       enum: ['staff'],
@@ -41,20 +31,18 @@ const staffSchema = new mongoose.Schema(
     },
     staffId: {
       type: String,
-      required: [true, 'Staff ID is required'],
       unique: true,
+      sparse: true,
       uppercase: true,
       trim: true,
       match: [/^RVU-[A-Z]+-\d{3}$/, 'Staff ID format must be RVU-XXX-000 (e.g. RVU-LIB-001)'],
     },
     department: {
       type: String,
-      required: [true, 'Department is required'],
       trim: true,
     },
     designation: {
       type: String,
-      required: [true, 'Designation is required'],
       trim: true,
     },
     isActive: {

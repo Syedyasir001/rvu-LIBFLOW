@@ -13,13 +13,11 @@ const PORT = process.env.PORT || 3000;
  *  const bcrypt = require('bcrypt');
  *  const hash = await bcrypt.hash('YourSecurePassword123!', 12);
  *
- *  db.staffs.insertOne({
- *    name: "Head Librarian",
- *    email: "librarian@rvu.edu.in",
- *    password: hash,
- *    phone: "+919876543210",
- *    isPhoneVerified: true,
- *    role: "staff",
+  *  db.staffs.insertOne({
+  *    name: "Head Librarian",
+  *    email: "librarian@rvu.edu.in",
+  *    password: hash,
+  *    role: "staff",
  *    staffId: "RVU-LIB-001",
  *    department: "Library",
  *    designation: "Librarian",
@@ -35,11 +33,15 @@ async function startServer() {
   try {
     await connectDB();
     app.listen(PORT, () => {
-      console.log(`\n🚀  RVUlibflow backend running on http://localhost:${PORT}`);
-      console.log(`📚  Environment : ${process.env.NODE_ENV || 'development'}\n`);
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(`\n🚀  RVUlibflow backend running on http://localhost:${PORT}`);
+        console.log(`📚  Environment : ${process.env.NODE_ENV || 'development'}\n`);
+      }
     });
   } catch (err) {
-    console.error('❌  Failed to start server:', err.message);
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('❌  Failed to start server:', err.message);
+    }
     process.exit(1);
   }
 }

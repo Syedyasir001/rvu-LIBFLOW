@@ -72,15 +72,15 @@ export function BorrowedBooksScreen() {
                 status={book.status}
               />
               {book.status === 'Overdue' ? (
-                <Text style={styles.fineText}>Fine: ₹{book.fine ?? 0}</Text>
+                <Text style={styles.fineText}>Fine: ₹{book.fineAmount ?? 0}</Text>
               ) : null}
               {book.status === 'Active' ? (
                 <CustomButton
                   label="Renew"
                   mode="outlined"
                   onPress={() => {
-                    const result = renewBook(book.id);
-                    setToast(result.message);
+                    const _result = renewBook(book.id);
+                    _result.then((res) => setToast(res.message));
                   }}
                 />
               ) : null}

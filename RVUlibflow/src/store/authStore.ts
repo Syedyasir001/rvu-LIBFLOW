@@ -1,105 +1,156 @@
 import { create } from 'zustand';
+// import * as SecureStore from 'expo-secure-store'; // Removed after Expo removal
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  registerStudent,
+  registerStaff,
+  login as apiLogin,
+} from '../services/api';
 
-import { ONBOARDED_KEY, SESSION_KEY } from '../constants/storage';
-import type { UserRole } from '../types/navigation';
+const SESSION_KEY = '@rvulibflow_session';
+const ONBOARDED_KEY = '@rvulibflow_onboarded';
+const TOKEN_KEY = '@rvulibflow_token';
+const REFRESH_TOKEN_KEY = '@rvulibflow_refresh_token';
 
-type AuthState = {
+interface SessionData {
   isAuthenticated: boolean;
-  isAuthReady: boolean;
-  role: UserRole | null;
-  selectedRole: UserRole | null;
   userName: string;
-  email: string;
-  passwordHash: string;
-  token: string;
-  showOnboarding: boolean;
-  login: (role: UserRole, userName: string, email: string, passwordHash: string) => Promise<void>;
-  rehydrateSession: () => Promise<void>;
-  completeOnboarding: () => Promise<void>;
-  setSelectedRole: (role: UserRole) => void;
-  setSessionFromStorage: (session: Record<string, string | boolean>) => void;
-  logout: () => Promise<void>;
-};
+  userEmail: string;
+  selectedRole: 'student' | 'staff' | null;
+  token: string | null;
+  refreshToken: string | null;
+}
+
+interface AuthState {
+  isAuthenticated: boolean;
+  userName: string;
+  userEmail: string;
+  selectedRole: 'student' | 'staff' | null;
+  token: string | null;
+  refreshToken: string | null;
+  onboardingComplete: boolean;
+  setSelectedRole: (role: 'student' | 'staff') => void;
+  register: (
+    role: 'student' | 'staff',
+    data: {
+      name: string;
+      email: string;
+      password: string;
+      usn?: string;
+      branch?: string;
+      semester?: string;
+      section?: string;
+    },
+  ) => Promise<void>;
+  login: (role: string, name: string, email: string, password: string) => Promise<void>;
+  logout: () => void;
+  completeOnboarding: () => void;
+  initAuth: () => Promise<void>;
+}
 
 export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
-  isAuthReady: false,
-  role: null,
-  selectedRole: null,
   userName: '',
-  email: '',
-  passwordHash: '',
-  token: '',
-  showOnboarding: false,
-  login: async (role, userName, email, passwordHash) => {
-    const token = `token_${Date.now()}`;
-    const session = {
-      isAuthenticated: true,
-      role,
-      selectedRole: role,
-      userName,
-      email,
-      token,
-    };
-    await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    set({
-      ...session,
-      passwordHash,
-    });
-  },
-  rehydrateSession: async () => {
-    const [sessionRaw, onboardedRaw] = await Promise.all([
-      AsyncStorage.getItem(SESSION_KEY),
-      AsyncStorage.getItem(ONBOARDED_KEY),
-    ]);
-    const showOnboarding = onboardedRaw !== 'true';
-    if (sessionRaw) {
-      const session = JSON.parse(sessionRaw);
-      set({
-        isAuthenticated: Boolean(session.isAuthenticated),
-        role: session.role ?? null,
-        selectedRole: session.selectedRole ?? session.role ?? null,
-        userName: session.userName ?? '',
-        email: session.email ?? '',
-        token: session.token ?? '',
-        showOnboarding,
-        isAuthReady: true,
-      });
-      return;
+  userEmail: '',
+  selectedRole: null,
+  token: null,
+  refreshToken: null,
+  onboardingComplete: false,
+
+  initAuth: async () => {
+    try {
+      const [sessionData, onboarded, token, refreshToken] = await Promise.all([
+        AsyncStorage.getItem(SESSION_KEY),
+        AsyncStorage.getItem(ONBOARDED_KEY),
+        AsyncStorage.getItem(TOKEN_KEY),
+        AsyncStorage.getItem(REFRESH_TOKEN_KEY),
+      ]);
+      const onboardingComplete = onboarded === 'true';
+      if (sessionData) {
+        const session: SessionData = JSON.parse(sessionData);
+        set({
+          isAuthenticated: session.isAuthenticated,
+          userName: session.userName,
+          userEmail: session.userEmail,
+          selectedRole: session.selectedRole,
+          token: token ?? session.token,
+          refreshToken: refreshToken ?? session.refreshToken,
+        });
+      }
+      set({ onboardingComplete });
+    } catch {
+      set({ onboardingComplete: true });
     }
-    set({
-      isAuthReady: true,
-      showOnboarding,
-    });
   },
+
   completeOnboarding: async () => {
     await AsyncStorage.setItem(ONBOARDED_KEY, 'true');
-    set({ showOnboarding: false });
+    set({ onboardingComplete: true });
   },
-  setSelectedRole: (role) =>
+
+  setSelectedRole: (role) => set({ selectedRole: role }),
+
+  register: async (role, data) => {
+    if (role === 'student') {
+      await registerStudent({
+        name: data.name,
+        email: data.email,
+        password: data.password!,
+        usn: data.usn!,
+        branch: data.branch!,
+        semester: data.semester!,
+        section: data.section!,
+      });
+    } else {
+      await registerStaff({
+        name: data.name,
+        email: data.email,
+        password: data.password!,
+      });
+    }
+  },
+
+  login: async (role, name, email, password) => {
+    const response = await apiLogin(role, email, password);
+    if (!response.success) {
+      throw new Error(response.message || 'Login failed');
+    }
+    const session: SessionData = {
+      isAuthenticated: true,
+      userName: name,
+      userEmail: email,
+      selectedRole: role as 'student' | 'staff',
+      token: response.data?.accessToken ?? '',
+      refreshToken: response.data?.refreshToken ?? '',
+    };
+    await Promise.all([
+      AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session)),
+      AsyncStorage.setItem(TOKEN_KEY, response.data?.accessToken ?? ''),
+      AsyncStorage.setItem(REFRESH_TOKEN_KEY, response.data?.refreshToken ?? ''),
+    ]);
     set({
-      selectedRole: role,
-    }),
-  setSessionFromStorage: (session) =>
-    set({
-      isAuthenticated: Boolean(session.isAuthenticated),
-      role: (session.role as UserRole) ?? null,
-      selectedRole: (session.selectedRole as UserRole) ?? null,
-      userName: String(session.userName ?? ''),
-      email: String(session.email ?? ''),
-      token: String(session.token ?? ''),
-    }),
+      isAuthenticated: true,
+      userName: name,
+      userEmail: email,
+      selectedRole: role as 'student' | 'staff',
+      token: response.data?.accessToken ?? '',
+      refreshToken: response.data?.refreshToken ?? '',
+    });
+  },
+
   logout: async () => {
-    await AsyncStorage.removeItem(SESSION_KEY);
+    await Promise.all([
+      AsyncStorage.removeItem(SESSION_KEY),
+      AsyncStorage.removeItem(TOKEN_KEY),
+      AsyncStorage.removeItem(REFRESH_TOKEN_KEY),
+    ]);
     set({
       isAuthenticated: false,
-      role: null,
-      selectedRole: null,
       userName: '',
-      email: '',
-      passwordHash: '',
-      token: '',
+      userEmail: '',
+      selectedRole: null,
+      token: null,
+      refreshToken: null,
     });
   },
 }));

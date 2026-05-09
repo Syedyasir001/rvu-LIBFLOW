@@ -378,8 +378,6 @@ rvulib/
 {
   email: String (unique, @rvu.edu.in),
   password: String (hashed),
-  phone: String (unique, E.164 format),
-  isPhoneVerified: Boolean,
   role: 'student',
   name: String,
   usn: String (unique, uppercase),
@@ -397,8 +395,6 @@ rvulib/
 {
   email: String (unique, @rvu.edu.in),
   password: String (hashed),
-  phone: String (unique, E.164 format),
-  isPhoneVerified: Boolean,
   role: 'staff',
   name: String,
   staffId: String (unique, RVU-XXX-000),
@@ -603,8 +599,6 @@ db.staffs.insertOne({
   name: "Head Librarian",
   email: "librarian@rvu.edu.in",
   password: hash,
-  phone: "+919876543210",
-  isPhoneVerified: true,
   role: "staff",
   staffId: "RVU-LIB-001",
   department: "Library",
@@ -619,7 +613,6 @@ db.staffs.insertOne({
 
 - **JWT Authentication**: Access tokens for API authorization
 - **Refresh Token Rotation**: 7-day refresh tokens stored in DB
-- **OTP 2FA**: Twilio-based phone verification
 - **Password Hashing**: bcrypt with 12 salt rounds
 - **Rate Limiting**: 10 requests per 15 minutes on auth endpoints
 - **Input Validation**: express-validator on all inputs

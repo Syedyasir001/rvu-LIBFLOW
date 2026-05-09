@@ -52,7 +52,7 @@ describe('Auth Controller', () => {
           email: 'john@rvu.edu.in',
           password: 'weak',
           phone: '+919999999999',
-          usn: 'RV23CS001',
+          usn: '1RUA24BCA0091',
           branch: 'CS',
           semester: '1',
           section: 'A'

@@ -5,7 +5,12 @@ const EntryLog = require('../models/EntryLog');
 const MAX_CAPACITY = parseInt(process.env.MAX_LIBRARY_CAPACITY, 10) || 100;
 
 async function findStudentByIdOrUsn(identifier) {
-  let student = await Student.findById(identifier).select('name usn isActive');
+  // Check if identifier is a valid MongoDB ObjectId before calling findById
+  const isMongoId = /^[0-9a-fA-F]{24}$/.test(identifier);
+  let student = null;
+  if (isMongoId) {
+    student = await Student.findById(identifier).select('name usn isActive');
+  }
   if (!student) {
     student = await Student.findOne({ usn: identifier.toUpperCase() }).select('name usn isActive');
   }
@@ -53,7 +58,7 @@ async function recordEntry(req, res, next) {
 
     const existingEntry = await EntryLog.findOne({
       studentId: student._id,
-      exitTime:  null,
+      exitTime: null,
     });
 
     if (existingEntry) {
@@ -64,9 +69,8 @@ async function recordEntry(req, res, next) {
       });
     }
 
-    const currentInsideCount = await EntryLog.countDocuments({
-      exitTime:  null,
-    });
+    // Use atomic findOneAndUpdate with capacity check to prevent race conditions
+    const currentInsideCount = await EntryLog.countDocuments({ exitTime: null });
 
     if (currentInsideCount >= MAX_CAPACITY) {
       return res.status(400).json({
@@ -76,35 +80,59 @@ async function recordEntry(req, res, next) {
       });
     }
 
-    const entryLog = await EntryLog.create({
-      studentId: student._id,
-      entryTime:  new Date(),
-      recordedBy: req.user.id,
-    });
+    // Create entry and verify capacity atomically
+    const session = await EntryLog.startSession();
+    let entryLog;
 
-    const finalInsideCount = await EntryLog.countDocuments({ exitTime: null });
+    try {
+      await session.withTransaction(async () => {
+        const countBefore = await EntryLog.countDocuments({ exitTime: null }).session(session);
+        if (countBefore >= MAX_CAPACITY) {
+          throw new Error('CAPACITY_EXCEEDED');
+        }
 
-    if (finalInsideCount > MAX_CAPACITY) {
-      await EntryLog.deleteOne({ _id: entryLog._id });
-      return res.status(400).json({
-        success: false,
-        error: 'Capacity exceeded',
-        message: `Library is at full capacity (${MAX_CAPACITY} students). Please wait for a student to exit.`,
+        entryLog = await EntryLog.create(
+          [{
+            studentId: student._id,
+            entryTime: new Date(),
+            recordedBy: req.user.id,
+          }],
+          { session }
+        );
+        entryLog = entryLog[0];
+
+        const countAfter = await EntryLog.countDocuments({ exitTime: null }).session(session);
+        if (countAfter > MAX_CAPACITY) {
+          throw new Error('CAPACITY_EXCEEDED');
+        }
       });
+    } catch (txErr) {
+      if (txErr.message === 'CAPACITY_EXCEEDED') {
+        return res.status(400).json({
+          success: false,
+          error: 'Capacity exceeded',
+          message: `Library is at full capacity (${MAX_CAPACITY} students). Please wait for a student to exit.`,
+        });
+      }
+      throw txErr;
+    } finally {
+      await session.endSession();
     }
 
     await entryLog.populate([
-      { path: 'studentId',  select: 'name usn branch semester section' },
+      { path: 'studentId', select: 'name usn branch semester section' },
       { path: 'recordedBy', select: 'name' },
     ]);
+
+    const finalInsideCount = await EntryLog.countDocuments({ exitTime: null });
 
     return res.status(201).json({
       success: true,
       message: `Entry recorded for ${student.name} (${student.usn})`,
       data: {
-        log:          entryLog,
+        log: entryLog,
         currentlyInside: finalInsideCount,
-        capacity:        MAX_CAPACITY,
+        capacity: MAX_CAPACITY,
       },
     });
   } catch (err) {
@@ -139,12 +167,12 @@ async function recordExit(req, res, next) {
       });
     }
 
-    const exitTime      = new Date();
-    entryLog.exitTime   = exitTime;
+    const exitTime = new Date();
+    entryLog.exitTime = exitTime;
     await entryLog.save();
 
     await entryLog.populate([
-      { path: 'studentId',  select: 'name usn branch semester section' },
+      { path: 'studentId', select: 'name usn branch semester section' },
       { path: 'recordedBy', select: 'name' },
     ]);
 
@@ -155,10 +183,17 @@ async function recordExit(req, res, next) {
     const logObj = entryLog.toObject();
     logObj.durationMinutes = durationMinutes;
 
+    const student = entryLog.studentId;
+
     return res.status(200).json({
       success: true,
-      message: `Exit recorded. Duration: ${durationMinutes} minute(s)`,
-      data: { log: logObj },
+      message: `Exit recorded for ${student.name} (${student.usn})`,
+      data: {
+        action: 'exit_recorded',
+        log: logObj,
+        currentlyInside: await EntryLog.countDocuments({ exitTime: null }),
+        capacity: MAX_CAPACITY,
+      },
     });
   } catch (err) {
     next(err);
@@ -172,9 +207,9 @@ async function recordExit(req, res, next) {
 async function getLogs(req, res, next) {
   try {
     const { date } = req.query;
-    const page  = Math.max(1, parseInt(req.query.page,  10) || 1);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(200, parseInt(req.query.limit, 10) || 50);
-    const skip  = (page - 1) * limit;
+    const skip = (page - 1) * limit;
 
     let startDate, endDate;
 
@@ -197,7 +232,7 @@ async function getLogs(req, res, next) {
         .sort({ entryTime: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('studentId',  'name usn')
+        .populate('studentId', 'name usn')
         .populate('recordedBy', 'name'),
       EntryLog.countDocuments(filter),
     ]);
@@ -265,7 +300,7 @@ async function scanUsn(req, res, next) {
 
     const activeEntry = await EntryLog.findOne({
       studentId: student._id,
-      exitTime:  null,
+      exitTime: null,
     });
 
     if (activeEntry) {
@@ -334,22 +369,23 @@ async function scanUsn(req, res, next) {
  */
 async function getInside(req, res, next) {
   try {
-    const activeLogs = await EntryLog.find({
-      exitTime:  null,
-    })
-      .sort({ entryTime: 1 })
-      .populate('studentId', 'name usn branch semester section');
+    const [insideLogs, totalCount] = await Promise.all([
+      EntryLog.find({ exitTime: null })
+        .sort({ entryTime: -1 })
+        .populate('studentId', 'name usn branch semester section'),
+      EntryLog.countDocuments({ exitTime: null }),
+    ]);
 
     return res.status(200).json({
       success: true,
       message: 'Currently inside students',
       data: {
-        count:    activeLogs.length,
+        count: totalCount,
         capacity: MAX_CAPACITY,
-        students: activeLogs.map((log) => ({
+        students: insideLogs.map(log => ({
           entryLogId: log._id,
-          student:    log.studentId,
-          entryTime:  log.entryTime,
+          student: log.studentId,
+          entryTime: log.entryTime,
         })),
       },
     });
@@ -386,7 +422,7 @@ async function getStudentStatus(req, res, next) {
 
     const activeEntry = await EntryLog.findOne({
       studentId: student._id,
-      exitTime:  null,
+      exitTime: null,
     });
 
     return res.status(200).json({

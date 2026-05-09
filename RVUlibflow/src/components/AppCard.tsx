@@ -19,7 +19,12 @@ function AppCardBase({
   glass = false,
 }: AppCardProps) {
   return (
-    <View style={[styles.card, glass && styles.glassCard]}>
+    <View
+      style={[styles.card, glass && styles.glassCard]}
+      accessible={true}
+      accessibilityRole="summary"
+      accessibilityLabel={`Card: ${title}${subtitle ? `, ${subtitle}` : ''}`}
+    >
       <Text variant="titleMedium" style={styles.title}>
         {title}
       </Text>

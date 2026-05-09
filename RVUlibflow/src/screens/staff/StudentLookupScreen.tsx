@@ -10,6 +10,7 @@ import { spacing } from '../../constants/theme';
 import { useLibraryStore } from '../../store/libraryStore';
 import { appColors } from '../../theme';
 import { formatDate } from '../../utils/dateTime';
+import type { StudentProfile } from '../../types/models';
 
 export function StudentLookupScreen() {
   const [refreshing, setRefreshing] = React.useState(false);
@@ -19,7 +20,7 @@ export function StudentLookupScreen() {
   const retryNetwork = useLibraryStore((state) => state.retryNetwork);
   const networkError = useLibraryStore((state) => state.networkError);
   const [query, setQuery] = React.useState('');
-  const [selected, setSelected] = React.useState<any>(null);
+  const [selected, setSelected] = React.useState<StudentProfile | null>(null);
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -55,7 +56,7 @@ export function StudentLookupScreen() {
           const isInside = logs.some((log) => log.studentId === item.id && !log.exitTime);
           return (
             <Pressable onPress={() => setSelected(item)}>
-              <AppCard title={item.name} subtitle={`${item.id} • ${item.department} • ${item.year}`}>
+               <AppCard title={item.name} subtitle={`${item.id} • ${item.department} • Semester ${item.semester}`}>
                 <Chip compact>{isInside ? 'Inside' : 'Outside'}</Chip>
               </AppCard>
             </Pressable>
@@ -71,14 +72,14 @@ export function StudentLookupScreen() {
             </Text>
             <Text>ID: {selected?.id}</Text>
             <Text>Department: {selected?.department}</Text>
-            <Text>Year: {selected?.year}</Text>
+            <Text>Semester: {selected?.semester}</Text>
             <Text style={styles.section}>Last 5 logs</Text>
             {logs
               .filter((log) => log.studentId === selected?.id)
               .slice(0, 5)
               .map((log) => (
                 <Text key={log.id}>
-                  {formatDate(log.date)} • {log.entryTime} - {log.exitTime ?? '--'}
+                  {formatDate(log.entryTime)} • {log.entryTime} - {log.exitTime ?? '--'}
                 </Text>
               ))}
             <Text style={styles.section}>Borrowed books</Text>
@@ -86,14 +87,14 @@ export function StudentLookupScreen() {
               .filter((book) => book.studentId === selected?.id && book.status !== 'Returned')
               .map((book) => (
                 <Text key={book.id}>
-                  {book.title} • Fine ₹{book.fine ?? 0}
+                   {book.title} • Fine ₹{book.fineAmount ?? 0}
                 </Text>
               ))}
             <Text style={styles.section}>
               Total fine ₹
               {books
                 .filter((book) => book.studentId === selected?.id)
-                .reduce((sum, book) => sum + (book.fine ?? 0), 0)}
+                 .reduce((sum, book) => sum + (book.fineAmount ?? 0), 0)}
             </Text>
             <Pressable onPress={() => setSelected(null)}>
               <Text style={styles.close}>Close</Text>

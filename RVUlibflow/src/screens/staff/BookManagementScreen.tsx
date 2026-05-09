@@ -12,12 +12,10 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { spacing } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
 import { useLibraryStore } from '../../store/libraryStore';
-import { formatDate, todayDate } from '../../utils/dateTime';
+import { formatDate } from '../../utils/dateTime';
+import { appColors } from '../../theme';
 
 export function BookManagementScreen() {
-  const [studentId, setStudentId] = React.useState('');
-  const [bookTitle, setBookTitle] = React.useState('');
-  const [dueDate, setDueDate] = React.useState(todayDate());
   const [toast, setToast] = React.useState('');
   const [refreshing, setRefreshing] = React.useState(false);
   const [showAddBook, setShowAddBook] = React.useState(false);
@@ -29,21 +27,11 @@ export function BookManagementScreen() {
   const logout = useAuthStore((state) => state.logout);
   const books = useLibraryStore((state) => state.books);
   const catalogue = useLibraryStore((state) => state.catalogue);
-  const issueBook = useLibraryStore((state) => state.issueBook);
   const returnBook = useLibraryStore((state) => state.returnBook);
   const addBook = useLibraryStore((state) => state.addBook);
   const removeBook = useLibraryStore((state) => state.removeBook);
   const retryNetwork = useLibraryStore((state) => state.retryNetwork);
   const networkError = useLibraryStore((state) => state.networkError);
-
-  const onIssue = React.useCallback(() => {
-    const result = issueBook(studentId, bookTitle, dueDate);
-    setToast(result.message);
-    if (result.ok) {
-      setStudentId('');
-      setBookTitle('');
-    }
-  }, [bookTitle, dueDate, issueBook, studentId]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -56,13 +44,6 @@ export function BookManagementScreen() {
       <AppHeader title="Book Management" subtitle="Issue, return, and monitor records" />
       {networkError ? <ErrorBanner message={networkError} onRetry={onRefresh} /> : null}
       <CustomButton label="Add Book" onPress={() => setShowAddBook(true)} />
-      <AppCard title="Issue Book">
-        <InputField label="Student ID" value={studentId} onChangeText={setStudentId} placeholder="RVU001" />
-        <InputField label="Book Title" value={bookTitle} onChangeText={setBookTitle} placeholder="Book name" />
-        <InputField label="Due Date (YYYY-MM-DD)" value={dueDate} onChangeText={setDueDate} />
-        <CustomButton label="Issue Book" onPress={onIssue} />
-      </AppCard>
-
       <AppCard title={`Borrow Records (${books.length})`} subtitle="All active and historical records">
         <FlatList
           data={books}
@@ -80,8 +61,8 @@ export function BookManagementScreen() {
                 <CustomButton
                   label="Return"
                   mode="outlined"
-                  onPress={() => {
-                    const result = returnBook(book.id);
+                  onPress={async () => {
+                    const result = await returnBook(book.id);
                     setToast(result.message);
                   }}
                 />
@@ -110,8 +91,8 @@ export function BookManagementScreen() {
                     {
                       text: 'Remove',
                       style: 'destructive',
-                      onPress: () => {
-                        const result = removeBook(item.id);
+                      onPress: async () => {
+                        const result = await removeBook(item.id);
                         setToast(result.message);
                       },
                     },
@@ -131,8 +112,17 @@ export function BookManagementScreen() {
             { text: 'Log out', style: 'destructive', onPress: () => logout() },
           ])
         }
+        style={styles.logoutButton}
       />
-      <Snackbar visible={Boolean(toast)} onDismiss={() => setToast('')} duration={2000}>
+      <Snackbar
+        visible={Boolean(toast)}
+        onDismiss={() => setToast('')}
+        duration={2000}
+        action={{
+          label: 'Dismiss',
+          onPress: () => setToast(''),
+        }}
+      >
         {toast}
       </Snackbar>
       <Modal visible={showAddBook} transparent animationType="slide" onRequestClose={() => setShowAddBook(false)}>
@@ -144,8 +134,8 @@ export function BookManagementScreen() {
             <InputField label="Total copies" value={newCopies} onChangeText={setNewCopies} keyboardType="number-pad" />
             <CustomButton
               label="Save Book"
-              onPress={() => {
-                const result = addBook({
+              onPress={async () => {
+                const result = await addBook({
                   title: newTitle,
                   author: newAuthor,
                   isbn: newIsbn,
@@ -160,6 +150,7 @@ export function BookManagementScreen() {
                   setNewCopies('1');
                 }
               }}
+              style={styles.saveButton}
             />
             <CustomButton label="Close" mode="outlined" onPress={() => setShowAddBook(false)} />
           </View>
@@ -184,5 +175,13 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     padding: spacing.lg,
     gap: spacing.sm,
+  },
+  saveButton: {
+    backgroundColor: appColors.accent,
+    marginVertical: 8,
+  },
+  logoutButton: {
+    marginTop: 20,
+    backgroundColor: appColors.accent,
   },
 });
