@@ -1,14 +1,22 @@
-import React from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Text } from 'react-native-paper';
+import React, { useEffect, useCallback } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  withDelay,
+  Easing,
+} from 'react-native-reanimated';
+import { GraduationCap, IdCard } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { AppHeader } from '../../components/AppHeader';
 import { ScreenContainer } from '../../components/ScreenContainer';
+import { useTheme } from '../../context/ThemeContext';
+import { fonts, fontSize } from '../../constants/typography';
 import { radius, spacing } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
-import { appColors } from '../../theme';
+import { scale } from '../../utils/responsive';
 import type { AuthStackParamList, UserRole } from '../../types/navigation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'RoleSelection'>;
@@ -17,52 +25,56 @@ type RoleCardProps = {
   role: UserRole;
   title: string;
   subtitle: string;
-  icon: string;
+  icon: React.ElementType;
   delay: number;
   onPress: (role: UserRole) => void;
 };
 
-function RoleCard({ role, title, subtitle, icon, delay, onPress }: RoleCardProps) {
-  const translateY = React.useRef(new Animated.Value(20)).current;
-  const opacity = React.useRef(new Animated.Value(0)).current;
-  const scale = React.useRef(new Animated.Value(1)).current;
+function RoleCard({ role, title, subtitle, icon: Icon, delay, onPress }: RoleCardProps) {
+  const { colors } = useTheme();
+  const translateY = useSharedValue(30);
+  const opacity = useSharedValue(0);
+  const scaleVal = useSharedValue(1);
 
-  React.useEffect(() => {
-    Animated.parallel([
-      Animated.timing(translateY, {
-        toValue: 0,
-        duration: 320,
-        delay,
-        useNativeDriver: true,
-      }),
-      Animated.timing(opacity, {
-        toValue: 1,
-        duration: 320,
-        delay,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [delay, opacity, translateY]);
+  useEffect(() => {
+    translateY.value = withDelay(delay, withTiming(0, { duration: 500, easing: Easing.bezier(0.16, 1, 0.3, 1) }));
+    opacity.value = withDelay(delay, withTiming(1, { duration: 500, easing: Easing.bezier(0.16, 1, 0.3, 1) }));
+  }, []);
+
+  const cardStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }, { scale: scaleVal.value }],
+  }));
+
+  const handlePressIn = useCallback(() => {
+    scaleVal.value = withSpring(0.97, { damping: 15, stiffness: 250 });
+  }, [scaleVal]);
+
+  const handlePressOut = useCallback(() => {
+    scaleVal.value = withSpring(1, { damping: 12, stiffness: 200 });
+  }, [scaleVal]);
 
   return (
-    <Animated.View style={{ opacity, transform: [{ translateY }, { scale }] }}>
+    <Animated.View style={cardStyle}>
       <Pressable
         onPress={() => onPress(role)}
-        onPressIn={() =>
-          Animated.spring(scale, { toValue: 0.98, useNativeDriver: true }).start()
-        }
-        onPressOut={() =>
-          Animated.spring(scale, { toValue: 1, useNativeDriver: true }).start()
-        }
-        style={styles.card}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={({ pressed }) => [
+          styles.card,
+          {
+            backgroundColor: pressed ? `${colors.accent}08` : colors.surface,
+            borderColor: colors.border,
+          },
+        ]}
       >
-        <View style={styles.iconWrap}>
-          <Ionicons name={icon} size={24} color={appColors.primary} />
+        <View style={[styles.iconWrap, { backgroundColor: `${colors.accent}12` }]}>
+          <Icon size={scale(24)} color={colors.accent} />
         </View>
-        <Text variant="titleMedium" style={styles.cardTitle}>
+        <Text style={[fonts.display, styles.cardTitle, { color: colors.text }]}>
           {title}
         </Text>
-        <Text variant="bodyMedium" style={styles.cardSubtitle}>
+        <Text style={[fonts.body, styles.cardSubtitle, { color: colors.mutedText }]}>
           {subtitle}
         </Text>
       </Pressable>
@@ -71,9 +83,10 @@ function RoleCard({ role, title, subtitle, icon, delay, onPress }: RoleCardProps
 }
 
 export function RoleSelectionScreen({ navigation }: Props) {
-  const setSelectedRole = useAuthStore((state) => state.setSelectedRole);
+  const { colors } = useTheme();
+  const setSelectedRole = useAuthStore(state => state.setSelectedRole);
 
-  const onSelectRole = React.useCallback(
+  const onSelectRole = useCallback(
     (role: UserRole) => {
       setSelectedRole(role);
       navigation.navigate('AuthOptions', { role });
@@ -84,21 +97,32 @@ export function RoleSelectionScreen({ navigation }: Props) {
   return (
     <ScreenContainer>
       <View style={styles.container}>
-        <AppHeader title="Choose your role" subtitle="Select how you want to use RVUlibflow" />
+        <View style={styles.header}>
+          <View style={[styles.accentBar, { backgroundColor: colors.accent }]} />
+          <View>
+            <Text style={[fonts.display, styles.headerTitle, { color: colors.text }]}>
+              Choose your role
+            </Text>
+            <Text style={[fonts.body, styles.headerSubtitle, { color: colors.mutedText }]}>
+              Select how you want to use RVUlibflow
+            </Text>
+          </View>
+        </View>
+
         <RoleCard
           role="student"
           title="Student"
           subtitle="View visits, borrowed books and profile"
-          icon="school-outline"
-          delay={0}
+          icon={GraduationCap}
+          delay={100}
           onPress={onSelectRole}
         />
         <RoleCard
           role="staff"
           title="Staff"
           subtitle="Manage entry/exit and borrowing records"
-          icon="id-card-outline"
-          delay={120}
+          icon={IdCard}
+          delay={250}
           onPress={onSelectRole}
         />
       </View>
@@ -112,32 +136,52 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     justifyContent: 'center',
   },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.xl,
+  },
+  accentBar: {
+    width: 4,
+    height: 36,
+    borderRadius: 2,
+  },
+  headerTitle: {
+    fontSize: fontSize.xxl,
+    letterSpacing: -0.5,
+    fontWeight: '700',
+  },
+  headerSubtitle: {
+    fontSize: fontSize.md,
+    letterSpacing: 0.2,
+    marginTop: 2,
+  },
   card: {
-    backgroundColor: appColors.surface,
     borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: appColors.border,
+    padding: spacing.xl,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
     gap: spacing.sm,
   },
   iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: scale(48),
+    height: scale(48),
+    borderRadius: scale(24),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E9EEF4',
+    marginBottom: spacing.xs,
   },
   cardTitle: {
-    color: appColors.primary,
+    fontSize: fontSize.xl,
+    letterSpacing: -0.3,
     fontWeight: '700',
   },
   cardSubtitle: {
-    color: appColors.mutedText,
+    fontSize: fontSize.sm,
+    letterSpacing: 0.1,
   },
 });

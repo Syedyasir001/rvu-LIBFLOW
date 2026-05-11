@@ -67,6 +67,9 @@ export async function scanUsn(usn: string, token: string): Promise<ScanResult> {
     },
     body: JSON.stringify({ usn }),
   });
+  if (response.status === 401) {
+    return { success: false, message: 'Session expired. Please log in again.' };
+  }
   return response.json();
 }
 
@@ -76,6 +79,9 @@ export async function getInsideStudents(token: string): Promise<InsideResult> {
       Authorization: `Bearer ${token}`,
     },
   });
+  if (response.status === 401) {
+    return { success: false };
+  }
   return response.json();
 }
 
@@ -85,6 +91,9 @@ export async function getStudentStatus(usn: string, token: string): Promise<Stud
       Authorization: `Bearer ${token}`,
     },
   });
+  if (response.status === 401) {
+    return { success: false };
+  }
   return response.json();
 }
 
@@ -97,6 +106,9 @@ export async function recordEntryByUsn(usn: string, token: string): Promise<Scan
     },
     body: JSON.stringify({ usn }),
   });
+  if (response.status === 401) {
+    return { success: false, message: 'Session expired. Please log in again.' };
+  }
   return response.json();
 }
 
@@ -109,5 +121,8 @@ export async function recordExitByUsn(usn: string, token: string): Promise<ScanR
     },
     body: JSON.stringify({ usn }),
   });
+  if (response.status === 401) {
+    return { success: false, message: 'Session expired. Please log in again.' };
+  }
   return response.json();
 }

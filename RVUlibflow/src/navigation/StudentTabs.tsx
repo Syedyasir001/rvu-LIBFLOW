@@ -1,8 +1,11 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Home, Clock, Book, Library, QrCode, User } from 'lucide-react-native';
+import { Home, Clock, Book, Library, User } from 'lucide-react-native';
 
-import { appColors } from '../theme';
+import { useTheme } from '../context/ThemeContext';
+import { fonts, fontSize } from '../constants/typography';
+import { radius } from '../constants/theme';
 import type { StudentTabParamList } from '../types/navigation';
 
 const Tab = createBottomTabNavigator<StudentTabParamList>();
@@ -12,25 +15,42 @@ const studentIconByRoute: Record<keyof StudentTabParamList, React.ElementType> =
   StudentLogs: Clock,
   StudentBooks: Book,
   StudentCatalogue: Library,
-  StudentQR: QrCode,
   StudentProfile: User,
 };
 
-const studentScreenOptions = ({ route }: { route: { name: keyof StudentTabParamList } }) => ({
-  headerShown: false,
-  tabBarActiveTintColor: appColors.primary,
-  tabBarInactiveTintColor: appColors.mutedText,
-  tabBarStyle: { backgroundColor: appColors.surface, borderTopColor: appColors.border },
-  lazy: true,
-  tabBarIcon: ({ color, size }: { color: string; size: number }) => {
-    const IconComponent = studentIconByRoute[route.name];
-    return <IconComponent size={size} color={color} />;
-  },
-});
-
 export function StudentTabs() {
+  const { colors, isDark } = useTheme();
+
   return (
-    <Tab.Navigator id="StudentTabs" screenOptions={studentScreenOptions} initialRouteName="StudentDashboard">
+    <Tab.Navigator
+      id="StudentTabs"
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.mutedText,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          height: 85,
+          paddingBottom: 20,
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          fontFamily: 'System',
+          fontWeight: '600',
+          fontSize: 11,
+          letterSpacing: 0.3,
+          marginTop: 2,
+        },
+        lazy: true,
+        tabBarIcon: ({ color, size }: { color: string; size: number }) => {
+          const IconComponent = studentIconByRoute[route.name];
+          return <IconComponent size={size} color={color} />;
+        },
+      })}
+      initialRouteName="StudentDashboard"
+    >
       <Tab.Screen
         name="StudentDashboard"
         getComponent={() => require('../screens/student/StudentDashboardScreen').StudentDashboardScreen}
@@ -55,11 +75,6 @@ export function StudentTabs() {
         name="StudentProfile"
         getComponent={() => require('../screens/student/StudentProfileScreen').StudentProfileScreen}
         options={{ title: 'Profile' }}
-      />
-      <Tab.Screen
-        name="StudentQR"
-        getComponent={() => require('../screens/student/StudentQRScreen').StudentQRScreen}
-        options={{ title: 'My QR' }}
       />
     </Tab.Navigator>
   );

@@ -1,63 +1,71 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { Text } from 'react-native-paper';
 
 import { AppCard } from '../../components/AppCard';
 import { AppHeader } from '../../components/AppHeader';
 import { CustomButton } from '../../components/CustomButton';
 import { ScreenContainer } from '../../components/ScreenContainer';
-import { spacing } from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
+import { fonts, fontSize } from '../../constants/typography';
+import { spacing, radius } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
-import { appColors } from '../../theme';
+import { scale } from '../../utils/responsive';
 
 export function StudentQRScreen() {
+  const { colors } = useTheme();
   const userEmail = useAuthStore((state) => state.userEmail);
   const userName = useAuthStore((state) => state.userName);
   const studentId = React.useMemo(() => {
-    const id = (userEmail.split('@')[0] || 'rvu-user').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    return id || 'RVUUSER';
+    return (userEmail.split('@')[0] || 'rvu-user').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'RVUUSER';
   }, [userEmail]);
   const [refreshKey, setRefreshKey] = React.useState(0);
-
   const qrValue = JSON.stringify({ studentId, timestamp: Date.now(), key: refreshKey });
 
   return (
     <ScreenContainer>
       <AppHeader title="My QR" subtitle="Show this QR to staff at entry/exit" />
-      <AppCard title="Student QR Pass">
-        <View style={styles.qrWrap}>
-          <QRCode
-            value={qrValue}
-            size={220}
-            backgroundColor="#ffffff"
-            color="#000000"
-          />
-        </View>
-        <Text style={styles.name}>{userName}</Text>
-        <Text style={styles.id}>{studentId}</Text>
-        <CustomButton label="Refresh" onPress={() => setRefreshKey(k => k + 1)} />
-      </AppCard>
+      <View style={styles.wrap}>
+        <AppCard title="Student QR Pass" glass>
+          <View style={[styles.qrWrap, { backgroundColor: colors.surface }]}>
+            <QRCode value={qrValue} size={scale(220)} backgroundColor={colors.surface} color={colors.text} />
+          </View>
+          <Text style={[fonts.display, styles.name, { color: colors.text }]}>
+            {userName}
+          </Text>
+          <Text style={[fonts.caption, styles.id, { color: colors.mutedText }]}>
+            {studentId}
+          </Text>
+          <CustomButton label="Refresh QR" onPress={() => setRefreshKey(k => k + 1)} mode="outline" />
+        </AppCard>
+      </View>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
   qrWrap: {
     alignItems: 'center',
     marginVertical: spacing.md,
-    backgroundColor: '#ffffff',
-    padding: 8,
-    borderRadius: 8,
+    padding: scale(12),
+    borderRadius: radius.md,
+    alignSelf: 'center',
   },
   name: {
-    fontWeight: '700',
-    color: appColors.primary,
+    fontSize: fontSize.xl,
+    letterSpacing: -0.3,
     textAlign: 'center',
+    fontWeight: '700',
   },
   id: {
-    color: appColors.mutedText,
+    fontSize: fontSize.sm,
     textAlign: 'center',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
+    letterSpacing: 0.5,
   },
 });

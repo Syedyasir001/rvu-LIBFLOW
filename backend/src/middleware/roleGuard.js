@@ -21,6 +21,7 @@ function roleGuard(...allowedRoles) {
     }
 
     if (!allowedRoles.includes(req.user.role)) {
+      console.log(`[roleGuard] Role mismatch - Required: ${allowedRoles.join(' or ')}, Got: ${req.user.role}, Path: ${req.path}`);
       return res.status(403).json({
         success: false,
         error: 'Forbidden',

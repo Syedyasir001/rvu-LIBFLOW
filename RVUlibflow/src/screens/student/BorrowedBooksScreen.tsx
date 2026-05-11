@@ -5,23 +5,23 @@ import { Snackbar, Text } from 'react-native-paper';
 import { AppCard } from '../../components/AppCard';
 import { AppHeader } from '../../components/AppHeader';
 import { CustomButton } from '../../components/CustomButton';
-import { ErrorBanner } from '../../components/ErrorBanner';
 import { ListItem } from '../../components/ListItem';
 import { ScreenContainer } from '../../components/ScreenContainer';
-import { spacing } from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
+import { fonts, fontSize } from '../../constants/typography';
+import { spacing, borderWidth } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
 import { useLibraryStore } from '../../store/libraryStore';
-import { appColors } from '../../theme';
 import { formatDate } from '../../utils/dateTime';
 
 export function BorrowedBooksScreen() {
+  const { colors } = useTheme();
   const [toast, setToast] = React.useState('');
   const [refreshing, setRefreshing] = React.useState(false);
   const userName = useAuthStore((state) => state.userName);
   const students = useLibraryStore((state) => state.students);
   const books = useLibraryStore((state) => state.books);
-  const networkError = useLibraryStore((state) => state.networkError);
-  const retryNetwork = useLibraryStore((state) => state.retryNetwork);
+  const hydrate = useLibraryStore((state) => state.hydrate);
   const renewBook = useLibraryStore((state) => state.renewBook);
   const fallbackId = students[0]?.id;
   const studentId = students.find((student) => student.name === userName)?.id ?? fallbackId;
@@ -40,22 +40,21 @@ export function BorrowedBooksScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await retryNetwork();
+    await hydrate();
     setRefreshing(false);
   };
 
   return (
     <ScreenContainer>
       <AppHeader title="Borrowed Books" subtitle="Active and completed borrowing records" />
-      {networkError ? <ErrorBanner message={networkError} onRetry={onRefresh} /> : null}
       {overdueCount > 0 ? (
-        <View style={[styles.banner, styles.dangerBanner]}>
-          <Text style={styles.bannerText}>You have {overdueCount} overdue book(s)</Text>
+        <View style={[styles.banner, { backgroundColor: `${colors.danger}18`, borderColor: `${colors.danger}40`, borderWidth: borderWidth.thin }]}>
+          <Text style={[fonts.bodyMedium, { color: colors.danger }]}>You have {overdueCount} overdue book(s)</Text>
         </View>
       ) : null}
       {dueSoonCount > 0 ? (
-        <View style={[styles.banner, styles.warningBanner]}>
-          <Text style={styles.bannerText}>You have {dueSoonCount} book(s) due soon</Text>
+        <View style={[styles.banner, { backgroundColor: `${colors.warning}18`, borderColor: `${colors.warning}40`, borderWidth: borderWidth.thin }]}>
+          <Text style={[fonts.bodyMedium, { color: colors.warning }]}>You have {dueSoonCount} book(s) due soon</Text>
         </View>
       ) : null}
       <AppCard title={`Books (${myBooks.length})`}>
@@ -72,12 +71,12 @@ export function BorrowedBooksScreen() {
                 status={book.status}
               />
               {book.status === 'Overdue' ? (
-                <Text style={styles.fineText}>Fine: ₹{book.fineAmount ?? 0}</Text>
+                <Text style={[fonts.bodyBold, { color: colors.danger, fontSize: fontSize.sm }]}>Fine: ₹{book.fineAmount ?? 0}</Text>
               ) : null}
               {book.status === 'Active' ? (
                 <CustomButton
                   label="Renew"
-                  mode="outlined"
+                  mode="outline"
                   onPress={() => {
                     const _result = renewBook(book.id);
                     _result.then((res) => setToast(res.message));
@@ -89,7 +88,7 @@ export function BorrowedBooksScreen() {
           ListEmptyComponent={<Text variant="bodyMedium">No borrowed books found.</Text>}
         />
       </AppCard>
-      <Snackbar visible={Boolean(toast)} onDismiss={() => setToast('')} duration={2200}>
+      <Snackbar visible={Boolean(toast)} onDismiss={() => setToast('')} duration={2200} style={{ borderRadius: 12 }}>
         {toast}
       </Snackbar>
     </ScreenContainer>
@@ -101,19 +100,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: spacing.sm,
     marginBottom: spacing.sm,
-  },
-  warningBanner: {
-    backgroundColor: '#FEF3C7',
-  },
-  dangerBanner: {
-    backgroundColor: '#FEE2E2',
-  },
-  bannerText: {
-    fontWeight: '700',
-  },
-  fineText: {
-    color: appColors.danger,
-    fontWeight: '700',
   },
   itemRow: {
     gap: spacing.xs,

@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { spacing } from '../constants/theme';
-import { appColors } from '../theme';
+import { useTheme } from '../context/ThemeContext';
+import { fonts, fontSize } from '../constants/typography';
+import { radius, spacing, borderWidth } from '../constants/theme';
 
 type AppHeaderProps = {
   title: string;
@@ -12,13 +12,26 @@ type AppHeaderProps = {
 };
 
 function AppHeaderBase({ title, subtitle, glass = false }: AppHeaderProps) {
+  const { colors } = useTheme();
+
   return (
-    <View style={[styles.wrap, glass && styles.glassHeader]}>
-      <Text variant="headlineSmall" style={styles.title}>
+    <View
+      style={[
+        styles.wrap,
+        glass && {
+          backgroundColor: colors.glass,
+          borderRadius: radius.lg,
+          borderWidth: borderWidth.thin,
+          borderColor: colors.border,
+          padding: spacing.lg,
+        },
+      ]}
+    >
+      <Text style={[fonts.display, styles.title, { color: colors.text }]}>
         {title}
       </Text>
       {subtitle ? (
-        <Text variant="bodySmall" style={styles.subtitle}>
+        <Text style={[fonts.body, styles.subtitle, { color: colors.mutedText }]}>
           {subtitle}
         </Text>
       ) : null}
@@ -30,25 +43,15 @@ const styles = StyleSheet.create({
   wrap: {
     gap: spacing.xs,
     marginBottom: spacing.md,
-    padding: spacing.lg,
   },
   title: {
-    color: appColors.text,
+    fontSize: fontSize.xxl,
+    letterSpacing: -0.5,
     fontWeight: '700',
   },
   subtitle: {
-    color: appColors.mutedText,
-  },
-  glassHeader: {
-    backgroundColor: appColors.glass,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: appColors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    fontSize: fontSize.md,
+    letterSpacing: 0.2,
   },
 });
 

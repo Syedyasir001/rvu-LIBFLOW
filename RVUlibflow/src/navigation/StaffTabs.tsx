@@ -2,7 +2,7 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Grid, LogIn, Library, Users, AlertCircle } from 'lucide-react-native';
 
-import { appColors } from '../theme';
+import { useTheme } from '../context/ThemeContext';
 import type { StaffTabParamList } from '../types/navigation';
 
 const Tab = createBottomTabNavigator<StaffTabParamList>();
@@ -15,21 +15,39 @@ const staffIconByRoute: Record<keyof StaffTabParamList, React.ElementType> = {
   OverdueReport: AlertCircle,
 };
 
-const staffScreenOptions = ({ route }: { route: { name: keyof StaffTabParamList } }) => ({
-  headerShown: false,
-  tabBarActiveTintColor: appColors.primary,
-  tabBarInactiveTintColor: appColors.mutedText,
-  tabBarStyle: { backgroundColor: appColors.surface, borderTopColor: appColors.border },
-  lazy: true,
-  tabBarIcon: ({ color, size }: { color: string; size: number }) => {
-    const IconComponent = staffIconByRoute[route.name];
-    return <IconComponent size={size} color={color} />;
-  },
-});
-
 export function StaffTabs() {
+  const { colors } = useTheme();
+
   return (
-    <Tab.Navigator id="StaffTabs" screenOptions={staffScreenOptions} initialRouteName="StaffDashboard">
+    <Tab.Navigator
+      id="StaffTabs"
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.mutedText,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          height: 85,
+          paddingBottom: 20,
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          fontFamily: 'System',
+          fontWeight: '600',
+          fontSize: 11,
+          letterSpacing: 0.3,
+          marginTop: 2,
+        },
+        lazy: true,
+        tabBarIcon: ({ color, size }: { color: string; size: number }) => {
+          const IconComponent = staffIconByRoute[route.name];
+          return <IconComponent size={size} color={color} />;
+        },
+      })}
+      initialRouteName="StaffDashboard"
+    >
       <Tab.Screen
         name="StaffDashboard"
         getComponent={() => require('../screens/staff/StaffDashboardScreen').StaffDashboardScreen}

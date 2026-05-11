@@ -10,11 +10,6 @@ const { body, query, param } = require('express-validator');
 // All student routes require authentication and student role
 router.use(verifyToken, roleGuard('student'));
 
-// GET /api/student/students (stub for frontend)
-router.get('/students', ctrl.getStudentsStub || ((req, res) => {
-  return res.status(200).json({ success: true, message: 'Students list', data: { students: [] } });
-}));
-
 // GET /api/student/profile
 router.get('/profile', ctrl.getProfile);
 
@@ -23,6 +18,7 @@ router.patch(
   '/profile',
   [
     body('name').optional().trim().isLength({ min: 2, max: 100 }).withMessage('Name must be 2–100 characters'),
+    body('branch').optional().trim().isLength({ min: 2, max: 100 }).withMessage('Branch must be 2–100 characters'),
     body('section').optional().trim().isLength({ min: 1, max: 5 }).withMessage('Section must be 1–5 characters'),
     body('semester').optional().isInt({ min: 1, max: 8 }).withMessage('Semester must be 1–8'),
   ],

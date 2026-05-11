@@ -9,8 +9,8 @@ import {
 import { Text } from 'react-native-paper';
 
 import { CustomButton } from '../../components/CustomButton';
+import { useTheme } from '../../context/ThemeContext';
 import { spacing } from '../../constants/theme';
-import { appColors } from '../../theme';
 
 const USN_REGEX = /^1RUA\d{2}[A-Z]{2,5}\d{3,4}$/;
 
@@ -22,6 +22,7 @@ type QRScannerScreenProps = {
 };
 
 export function QRScannerScreen({ visible, onClose, onScanned, onInvalid }: QRScannerScreenProps) {
+  const { colors } = useTheme();
   const { hasPermission, requestPermission } = useCameraPermission();
   const device = useCameraDevice('back');
   const [locked, setLocked] = useState(false);
@@ -81,10 +82,10 @@ export function QRScannerScreen({ visible, onClose, onScanned, onInvalid }: QRSc
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.container}>
         {!hasPermission || device == null ? (
-          <View style={styles.permission}>
-            <Text style={styles.text}>Camera permission or device is unavailable</Text>
+          <View style={[styles.permission, { backgroundColor: colors.background }]}>
+            <Text style={[styles.text, { color: colors.text }]}>Camera permission or device is unavailable</Text>
             <CustomButton label="Allow Camera" onPress={requestPermission} />
-            <CustomButton label="Close" mode="outlined" onPress={onClose} />
+            <CustomButton label="Close" mode="outline" onPress={onClose} />
           </View>
         ) : (
           <>
@@ -95,9 +96,9 @@ export function QRScannerScreen({ visible, onClose, onScanned, onInvalid }: QRSc
               codeScanner={codeScanner}
             />
             <View style={styles.overlay}>
-              <View style={styles.scanBox} />
-              <Text style={styles.scanText}>Align QR inside the box</Text>
-              <CustomButton label="Close Scanner" mode="outlined" onPress={onClose} />
+              <View style={[styles.scanBox, { borderColor: colors.surface }]} />
+              <Text style={[styles.scanText, { color: colors.surface }]}>Align QR inside the box</Text>
+              <CustomButton label="Close Scanner" mode="outline" onPress={onClose} />
             </View>
           </>
         )}
@@ -117,9 +118,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.lg,
     gap: spacing.sm,
-    backgroundColor: appColors.background,
   },
-  text: { color: appColors.text, textAlign: 'center' },
+  text: { textAlign: 'center' },
   overlay: {
     flex: 1,
     justifyContent: 'center',
@@ -131,12 +131,10 @@ const styles = StyleSheet.create({
   scanBox: {
     width: 240,
     height: 240,
-    borderColor: '#fff',
-    borderWidth: 2,
+    borderWidth: 1,
     borderRadius: 16,
   },
   scanText: {
-    color: '#fff',
     fontWeight: '700',
   },
 });

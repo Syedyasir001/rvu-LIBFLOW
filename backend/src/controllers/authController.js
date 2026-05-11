@@ -256,8 +256,7 @@ async function refreshToken(req, res, next) {
       });
     }
 
-    const { generateTokens: genTokens } = require('../utils/jwt');
-    const { accessToken } = genTokens({
+    const { accessToken } = generateTokens({
       id:    decoded.id,
       role:  decoded.role,
       email: decoded.email,

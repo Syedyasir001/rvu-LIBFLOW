@@ -2,6 +2,7 @@
 require('dotenv').config();
 const app = require('./src/app');
 const connectDB = require('./src/config/db');
+const { syncAuthIndexes } = require('./src/utils/authIndexMaintenance');
 
 const PORT = process.env.PORT || 3000;
 
@@ -32,6 +33,7 @@ const PORT = process.env.PORT || 3000;
 async function startServer() {
   try {
     await connectDB();
+    await syncAuthIndexes();
     app.listen(PORT, () => {
       if (process.env.NODE_ENV !== 'production') {
         console.log(`\n🚀  RVUlibflow backend running on http://localhost:${PORT}`);

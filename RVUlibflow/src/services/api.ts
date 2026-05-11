@@ -11,8 +11,7 @@ async function request(path: string, options: RequestInit = {}, token?: string) 
       },
     });
     if (response.status === 401) {
-      // Token expired - caller should handle logout
-      throw new Error('Unauthorized');
+      throw new Error('Session expired. Please log in again.');
     }
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'Request failed' }));

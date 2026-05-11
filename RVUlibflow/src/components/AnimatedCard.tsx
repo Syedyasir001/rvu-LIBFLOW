@@ -1,12 +1,20 @@
-import React from 'react';
-import { Animated, Pressable, StyleSheet } from 'react-native';
-import { appColors } from '../theme';
+import React, { useCallback } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from 'react-native-reanimated';
+
+import { useTheme } from '../context/ThemeContext';
+import { radius, borderWidth } from '../constants/theme';
 
 type AnimatedCardProps = {
   children: React.ReactNode;
   onPress?: () => void;
   style?: object;
   glass?: boolean;
+  disabled?: boolean;
 };
 
 export function AnimatedCard({
@@ -14,34 +22,48 @@ export function AnimatedCard({
   onPress,
   style,
   glass = false,
+  disabled = false,
 }: AnimatedCardProps) {
-  const scale = React.useRef(new Animated.Value(1)).current;
+  const scale = useSharedValue(1);
+  const { colors, isDark } = useTheme();
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const handlePressIn = useCallback(() => {
+    scale.value = withSpring(0.97, { damping: 15, stiffness: 250 });
+  }, [scale]);
+
+  const handlePressOut = useCallback(() => {
+    scale.value = withSpring(1, { damping: 12, stiffness: 200 });
+  }, [scale]);
 
   return (
     <Animated.View
       style={[
         styles.container,
-        glass && styles.glass,
+        {
+          backgroundColor: glass
+            ? isDark
+              ? 'rgba(42,36,32,0.7)'
+              : 'rgba(255,255,255,0.5)'
+            : colors.surface,
+          borderColor: glass ? 'rgba(255,255,255,0.15)' : colors.border,
+          borderWidth: borderWidth.thin,
+        },
+        animatedStyle,
         style,
-        { transform: [{ scale }] },
       ]}
       accessible={true}
       accessibilityRole={onPress ? 'button' : 'summary'}
-      accessibilityLabel="Interactive card"
     >
       <Pressable
         onPress={onPress}
-        onPressIn={() =>
-          Animated.spring(scale, {
-            toValue: 0.98,
-            useNativeDriver: true,
-          }).start()
-        }
-        onPressOut={() =>
-          Animated.spring(scale, { toValue: 1, useNativeDriver: true }).start()
-        }
-        accessible={true}
-        accessibilityRole="button"
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        disabled={disabled}
+        style={styles.pressable}
       >
         {children}
       </Pressable>
@@ -51,17 +73,15 @@ export function AnimatedCard({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 16,
+    borderRadius: radius.lg,
     overflow: 'hidden',
-  },
-  glass: {
-    backgroundColor: appColors.glass,
-    borderWidth: 1,
-    borderColor: appColors.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
     elevation: 2,
+  },
+  pressable: {
+    padding: 16,
   },
 });

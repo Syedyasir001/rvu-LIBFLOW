@@ -23,6 +23,7 @@ const studentSchema = new mongoose.Schema(
       type: String,
       enum: ['student'],
       default: 'student',
+      immutable: true,  // Prevents role changes after creation
     },
     name: {
       type: String,
@@ -65,7 +66,10 @@ const studentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Derive department from branch before saving
+/**
+ * Derive department from branch if not explicitly provided.
+ * This ensures backward compatibility while allowing explicit department override.
+ */
 studentSchema.pre('save', function (next) {
   if (!this.department && this.branch) {
     this.department = this.branch;

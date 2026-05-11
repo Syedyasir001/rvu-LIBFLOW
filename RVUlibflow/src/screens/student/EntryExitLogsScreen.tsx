@@ -7,6 +7,7 @@ import { AppHeader } from '../../components/AppHeader';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { ListItem } from '../../components/ListItem';
 import { ScreenContainer } from '../../components/ScreenContainer';
+import { useTheme } from '../../context/ThemeContext';
 import { useAuthStore } from '../../store/authStore';
 import { useLibraryStore } from '../../store/libraryStore';
 import { formatDate } from '../../utils/dateTime';
@@ -24,10 +25,12 @@ function toDuration(entryTime: string, exitTime?: string) {
 }
 
 export function EntryExitLogsScreen() {
+  const { colors } = useTheme();
   const [refreshing, setRefreshing] = React.useState(false);
   const userName = useAuthStore((state) => state.userName);
   const students = useLibraryStore((state) => state.students);
   const logs = useLibraryStore((state) => state.logs);
+  const error = useLibraryStore((state) => state.error);
   const networkError = useLibraryStore((state) => state.networkError);
   const retryNetwork = useLibraryStore((state) => state.retryNetwork);
   const fallbackId = students[0]?.id;
@@ -43,12 +46,13 @@ export function EntryExitLogsScreen() {
   return (
     <ScreenContainer>
       <AppHeader title="Entry/Exit Logs" subtitle="Your attendance history" />
+      {error && !networkError ? <ErrorBanner message={error} onRetry={onRefresh} /> : null}
       {networkError ? <ErrorBanner message={networkError} onRetry={onRefresh} /> : null}
       <AppCard title={`Records (${myLogs.length})`}>
         <FlatList
           data={myLogs}
           keyExtractor={(item) => item.id}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />}
           renderItem={({ item: log }) => (
             <ListItem
               title={formatDate(log.entryTime)}

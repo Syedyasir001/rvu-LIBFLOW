@@ -23,6 +23,7 @@ const staffSchema = new mongoose.Schema(
       type: String,
       enum: ['staff'],
       default: 'staff',
+      immutable: true,  // Prevents role changes after creation
     },
     name: {
       type: String,

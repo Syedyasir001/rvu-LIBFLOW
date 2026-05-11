@@ -1,0 +1,17 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/DMSans.ttf",
+      "sha1": "7e47b9a429a493edc94b4e12fd1a8f0122e4a196"
+    },
+    {
+      "path": "assets/fonts/JetBrainsMono.ttf",
+      "sha1": "bef242b36d905170007caed53cd6a07775dbfb82"
+    },
+    {
+      "path": "assets/fonts/PlayfairDisplay.ttf",
+      "sha1": "a0e3babd3c318e1b14fd3e43b9570153a5b194fe"
+    }
+  ]
+}

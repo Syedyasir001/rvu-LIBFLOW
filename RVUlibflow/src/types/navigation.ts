@@ -1,7 +1,6 @@
 export type UserRole = 'student' | 'staff';
 
 export type AuthStackParamList = {
-  Onboarding: undefined;
   RoleSelection: undefined;
   AuthOptions: { role: UserRole };
   Login: { role?: UserRole } | undefined;
@@ -14,7 +13,6 @@ export type StudentTabParamList = {
   StudentLogs: undefined;
   StudentBooks: undefined;
   StudentCatalogue: undefined;
-  StudentQR: undefined;
   StudentProfile: undefined;
 };
 

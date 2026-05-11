@@ -1,32 +1,32 @@
-import { MD3LightTheme } from 'react-native-paper';
+import { MD3LightTheme, MD3DarkTheme } from 'react-native-paper';
 
-import { palette } from '../constants/theme';
+import { palette, darkPalette } from '../constants/theme';
 
-export const appColors = {
-  primary: palette.primary,
-  secondary: palette.text,
-  background: palette.background,
-  surface: palette.surface,
-  text: palette.text,
-  mutedText: palette.mutedText,
-  success: palette.success,
-  danger: palette.danger,
-  border: palette.border,
-  accent: palette.accent,
-  glass: palette.glass,
-  glassDark: palette.glassDark,
-};
+export type AppColorScheme = 'light' | 'dark';
 
-export const paperTheme = {
-  ...MD3LightTheme,
-  colors: {
-    ...MD3LightTheme.colors,
-    primary: appColors.primary,
-    secondary: appColors.secondary,
-    background: appColors.background,
-    surface: appColors.surface,
-    text: appColors.text,
-    accent: appColors.accent,
-    border: appColors.border,
-  },
-};
+export function createPaperTheme(scheme: AppColorScheme = 'light') {
+  const colors = scheme === 'dark' ? darkPalette : palette;
+  const base = scheme === 'dark' ? MD3DarkTheme : MD3LightTheme;
+
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.accent,
+      secondary: colors.accent,
+      background: colors.background,
+      surface: colors.surface,
+      text: colors.text,
+      onSurface: colors.text,
+      onSurfaceVariant: colors.mutedText,
+      outline: colors.border,
+      surfaceVariant: colors.glass,
+      error: colors.danger,
+    },
+  };
+}
+
+export const paperTheme = createPaperTheme('light');
+export const paperDarkTheme = createPaperTheme('dark');
+
+export const appColors = palette;

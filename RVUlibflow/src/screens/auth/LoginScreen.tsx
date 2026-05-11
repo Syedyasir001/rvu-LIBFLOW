@@ -1,24 +1,58 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import React, { useState, useEffect } from 'react';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withDelay,
+  Easing,
+} from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { CustomButton } from '../../components/CustomButton';
 import { InputField } from '../../components/InputField';
 import { ScreenContainer } from '../../components/ScreenContainer';
-import { UNIVERSITY_EMAIL_DOMAIN } from '../../constants/auth';
+import { useTheme } from '../../context/ThemeContext';
+import { fonts, fontSize } from '../../constants/typography';
 import { spacing } from '../../constants/theme';
+import { UNIVERSITY_EMAIL_DOMAIN } from '../../constants/auth';
 import { useAuthStore } from '../../store/authStore';
-import { appColors } from '../../theme';
 import type { AuthStackParamList } from '../../types/navigation';
-import {
-  extractNameFromEmail,
-  isValidUniversityEmail,
-} from '../../utils/validation';
+import { extractNameFromEmail, isValidUniversityEmail } from '../../utils/validation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
+function AnimatedBlock({
+  children,
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  delay?: number;
+}) {
+  const opacity = useSharedValue(0);
+  const translateY = useSharedValue(24);
+
+  useEffect(() => {
+    opacity.value = withDelay(
+      delay,
+      withTiming(1, { duration: 500, easing: Easing.bezier(0.16, 1, 0.3, 1) }),
+    );
+    translateY.value = withDelay(
+      delay,
+      withTiming(0, { duration: 500, easing: Easing.bezier(0.16, 1, 0.3, 1) }),
+    );
+  }, []);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
 export function LoginScreen({ navigation }: Props) {
+  const { colors, isDark } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -29,31 +63,20 @@ export function LoginScreen({ navigation }: Props) {
 
   const handleLogin = async () => {
     const normalized = email.trim().toLowerCase();
-    if (!normalized) {
-      setError('University email is required');
-      return;
-    }
+    if (!normalized) { setError('University email is required'); return; }
     if (!isValidUniversityEmail(normalized, UNIVERSITY_EMAIL_DOMAIN)) {
-      setError(
-        `Use a valid university email ending with ${UNIVERSITY_EMAIL_DOMAIN}`,
-      );
+      setError(`Use a valid university email ending with ${UNIVERSITY_EMAIL_DOMAIN}`);
       return;
     }
-    if (!password.trim()) {
-      setError('Password is required');
-      return;
-    }
-    if (password.trim().length < 6) {
-      setError('Password must be at least 6 characters');
-      return;
-    }
+    if (!password.trim()) { setError('Password is required'); return; }
+    if (password.trim().length < 6) { setError('Password must be at least 6 characters'); return; }
     const finalName = extractNameFromEmail(normalized);
     setError('');
     setLoading(true);
     try {
       await login(role, finalName, normalized, password.trim());
     } catch {
-      // Error is handled by the login function
+      // handled by store
     } finally {
       setLoading(false);
     }
@@ -61,108 +84,152 @@ export function LoginScreen({ navigation }: Props) {
 
   return (
     <ScreenContainer>
-      <View style={styles.container}>
-        <Text variant="headlineMedium" style={styles.title}>
-          RVUlibflow
-        </Text>
-        <Text variant="bodyLarge" style={styles.subtitle}>
-          Library attendance and borrowing tracker
-        </Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.flex}
+      >
+        <View style={styles.container}>
+          <AnimatedBlock delay={0}>
+            <View style={styles.brandWrap}>
+              <View style={[styles.brandAccent, { backgroundColor: colors.accent }]} />
+              <View>
+                <Text style={[fonts.display, styles.brandName, { color: colors.text }]}>
+                  RVUlibflow
+                </Text>
+                <Text style={[fonts.body, styles.brandTagline, { color: colors.mutedText }]}>
+                  Library attendance and borrowing tracker
+                </Text>
+              </View>
+            </View>
+          </AnimatedBlock>
 
-        <InputField
-          label="University Email"
-          value={email}
-          onChangeText={value => {
-            setEmail(value);
-            if (error) {
-              setError('');
-            }
-          }}
-          placeholder={`name${UNIVERSITY_EMAIL_DOMAIN}`}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          error={Boolean(error)}
-          glass={true}
-        />
-        <InputField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          autoCapitalize="none"
-          autoCorrect={false}
-          secureTextEntry
-          error={Boolean(error)}
-          glass={true}
-        />
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <View style={styles.form}>
+            <AnimatedBlock delay={120}>
+              <InputField
+                label="University Email"
+                value={email}
+                onChangeText={v => { setEmail(v); if (error) setError(''); }}
+                placeholder={`name${UNIVERSITY_EMAIL_DOMAIN}`}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                error={Boolean(error)}
+                glass
+              />
+            </AnimatedBlock>
 
-        <Text variant="bodyMedium" style={styles.roleText}>
-          Logging in as: {role === 'staff' ? 'Staff' : 'Student'}
-        </Text>
+            <AnimatedBlock delay={200}>
+              <InputField
+                label="Password"
+                value={password}
+                onChangeText={setPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
+                error={Boolean(error)}
+                glass
+              />
+            </AnimatedBlock>
 
-        <CustomButton
-          label={loading ? 'Logging in...' : 'Continue'}
-          onPress={handleLogin}
-          style={styles.button}
-          disabled={loading}
-          loading={loading}
-        />
-        <Text
-          style={styles.forgotText}
-          onPress={() => navigation.navigate('ForgotPassword')}
-        >
-          Forgot password?
-        </Text>
-        <Text
+            {error ? (
+              <AnimatedBlock delay={240}>
+                <Text style={[fonts.bodyMedium, styles.errorText, { color: colors.danger }]}>
+                  {error}
+                </Text>
+              </AnimatedBlock>
+            ) : null}
 
-          style={styles.linkText}
-          onPress={() => navigation.navigate('Register', { role: role })}
-        >
-          Don't have an account? Register
-        </Text>
-      </View>
+            <AnimatedBlock delay={280}>
+              <Text style={[fonts.caption, styles.roleHint, { color: colors.mutedText }]}>
+                Logging in as: {role === 'staff' ? 'Staff' : 'Student'}
+              </Text>
+            </AnimatedBlock>
+
+            <AnimatedBlock delay={340}>
+              <CustomButton
+                label={loading ? 'Logging in...' : 'Continue'}
+                onPress={handleLogin}
+                style={styles.button}
+                disabled={loading}
+                loading={loading}
+                mode="primary"
+              />
+            </AnimatedBlock>
+
+            <AnimatedBlock delay={400}>
+              <View style={styles.links}>
+                <Text
+                  style={[fonts.bodyMedium, styles.link, { color: colors.mutedText }]}
+                  onPress={() => navigation.navigate('ForgotPassword')}
+                >
+                  Forgot password?
+                </Text>
+                <Text
+                  style={[fonts.bodyMedium, styles.link, { color: colors.accent }]}
+                  onPress={() => navigation.navigate('Register', { role })}
+                >
+                  Don't have an account?{' '}
+                  <Text style={{ textDecorationLine: 'underline' }}>Register</Text>
+                </Text>
+              </View>
+            </AnimatedBlock>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   container: {
-    gap: spacing.md,
-    marginTop: 40,
-    padding: spacing.lg,
-    backgroundColor: '#F8F9FA', // Light gray background for depth
+    flex: 1,
+    justifyContent: 'center',
+    gap: spacing.xxl,
+    paddingVertical: spacing.xxxl,
   },
-  title: {
-    color: appColors.text,
+  brandWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xs,
+  },
+  brandAccent: {
+    width: 4,
+    height: 40,
+    borderRadius: 2,
+  },
+  brandName: {
+    fontSize: fontSize.xxxl,
+    letterSpacing: -0.8,
     fontWeight: '700',
   },
-  subtitle: {
-    color: appColors.mutedText,
-    marginBottom: spacing.sm,
+  brandTagline: {
+    fontSize: fontSize.sm,
+    letterSpacing: 0.3,
+    marginTop: 2,
   },
-  roleText: {
-    color: appColors.text,
-    fontWeight: '600',
+  form: {
+    gap: spacing.md,
   },
   errorText: {
-    color: appColors.danger,
-    marginTop: -4,
-    fontSize: 12,
+    fontSize: fontSize.sm,
   },
-  forgotText: {
-    color: appColors.text,
-    textDecorationLine: 'underline',
-    marginTop: 4,
-  },
-  linkText: {
-    color: appColors.primary,
-    textDecorationLine: 'underline',
-    textAlign: 'center',
-    marginTop: 8,
+  roleHint: {
+    fontSize: fontSize.xs,
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   button: {
-    marginVertical: spacing.lg,
-    backgroundColor: appColors.accent,
+    marginTop: spacing.sm,
+  },
+  links: {
+    gap: spacing.md,
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+  },
+  link: {
+    fontSize: fontSize.sm,
+    textDecorationLine: 'underline',
   },
 });

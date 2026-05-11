@@ -18,6 +18,8 @@ router.patch(
   '/profile',
   [
     body('name').optional().trim().isLength({ min: 2, max: 100 }).withMessage('Name must be 2–100 characters'),
+    body('department').optional().trim().isLength({ min: 2, max: 100 }).withMessage('Department must be 2–100 characters'),
+    body('designation').optional().trim().isLength({ min: 2, max: 100 }).withMessage('Designation must be 2–100 characters'),
   ],
   validate,
   ctrl.updateProfile

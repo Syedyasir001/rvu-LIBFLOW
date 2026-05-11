@@ -1,16 +1,16 @@
 import React from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Text } from 'react-native-paper';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { CheckCircle } from 'lucide-react-native';
 
 import { AppCard } from '../../components/AppCard';
 import { AppHeader } from '../../components/AppHeader';
-import { ErrorBanner } from '../../components/ErrorBanner';
 import { ScreenContainer } from '../../components/ScreenContainer';
+import { useTheme } from '../../context/ThemeContext';
+import { fonts, fontSize } from '../../constants/typography';
 import { spacing } from '../../constants/theme';
 import { useLibraryStore } from '../../store/libraryStore';
-import { appColors } from '../../theme';
 import { formatDate, todayDate } from '../../utils/dateTime';
+import { scale } from '../../utils/responsive';
 
 function getOverdueDays(dueDate: string) {
   const diff = new Date(todayDate()).getTime() - new Date(dueDate).getTime();
@@ -18,22 +18,28 @@ function getOverdueDays(dueDate: string) {
 }
 
 export function OverdueReportScreen() {
+  const { colors } = useTheme();
   const [refreshing, setRefreshing] = React.useState(false);
+
   const books = useLibraryStore((state) => state.books);
-  const retryNetwork = useLibraryStore((state) => state.retryNetwork);
-  const networkError = useLibraryStore((state) => state.networkError);
+  const hydrate = useLibraryStore((state) => state.hydrate);
+
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    await hydrate();
+    setRefreshing(false);
+  }, [hydrate]);
+
   const overdue = React.useMemo(
-    () =>
-      books
-        .filter((book) => book.status === 'Overdue')
-        .sort((a, b) => getOverdueDays(b.dueDate) - getOverdueDays(a.dueDate)),
+    () => books
+      .filter((book) => book.status === 'Overdue')
+      .sort((a, b) => getOverdueDays(b.dueDate) - getOverdueDays(a.dueDate)),
     [books],
   );
 
   return (
     <ScreenContainer>
       <AppHeader title="Overdue Report" subtitle="Most overdue items first" />
-      {networkError ? <ErrorBanner message={networkError} onRetry={retryNetwork} /> : null}
       <FlatList
         data={overdue}
         keyExtractor={(item) => item.id}
@@ -41,26 +47,37 @@ export function OverdueReportScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await retryNetwork();
-              setRefreshing(false);
-            }}
+            onRefresh={onRefresh}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
           />
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name="checkmark-circle-outline" size={52} color={appColors.success} />
-            <Text>No overdue books</Text>
+            <CheckCircle size={scale(48)} color={colors.success} />
+            <Text style={[fonts.bodyMedium, { color: colors.mutedText, marginTop: spacing.sm }]}>
+              No overdue books
+            </Text>
           </View>
         }
-        renderItem={({ item }) => (
-          <AppCard title={item.title} subtitle={`${item.studentName} (${item.studentId})`}>
-            <Text>Due: {formatDate(item.dueDate)}</Text>
-            <Text>Days overdue: {getOverdueDays(item.dueDate)}</Text>
-            <Text style={styles.fine}>Fine: ₹{item.fineAmount ?? 0}</Text>
-          </AppCard>
-        )}
+        renderItem={({ item }) => {
+          const days = getOverdueDays(item.dueDate);
+          return (
+            <AppCard title={item.title} subtitle={`${item.studentName} (${item.studentId})`} glass accentColor={days > 14 ? colors.danger : days > 7 ? colors.warning : colors.accent}>
+              <View style={styles.details}>
+                <Text style={[fonts.caption, { color: colors.mutedText, fontSize: fontSize.xs }]}>
+                  Due: {formatDate(item.dueDate)}
+                </Text>
+                <Text style={[fonts.bodyBold, { color: days > 14 ? colors.danger : colors.warning, fontSize: fontSize.sm }]}>
+                  {days} day{days > 1 ? 's' : ''} overdue
+                </Text>
+                <Text style={[fonts.bodyBold, { color: colors.accent, fontSize: fontSize.md }]}>
+                  Fine: \u20B9{item.fineAmount ?? 0}
+                </Text>
+              </View>
+            </AppCard>
+          );
+        }}
       />
     </ScreenContainer>
   );
@@ -71,9 +88,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.sm,
   },
-  fine: {
-    color: appColors.danger,
-    fontWeight: '700',
+  details: {
+    gap: spacing.xs,
+    marginTop: spacing.xs,
   },
   empty: {
     alignItems: 'center',

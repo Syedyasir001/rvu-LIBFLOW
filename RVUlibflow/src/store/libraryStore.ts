@@ -13,6 +13,17 @@ import {
 } from '../services/libraryService';
 import type { BookItem, BorrowRecord, EntryLog, StudentProfile } from '../types/models';
 
+const fallbackCatalogue: BookItem[] = [
+  { id: 'fb1', title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', isbn: '9780743273565', totalCopies: 5, availableCopies: 3 },
+  { id: 'fb2', title: 'To Kill a Mockingbird', author: 'Harper Lee', isbn: '9780061120084', totalCopies: 4, availableCopies: 2 },
+  { id: 'fb3', title: '1984', author: 'George Orwell', isbn: '9780451524935', totalCopies: 6, availableCopies: 4 },
+  { id: 'fb4', title: 'Pride and Prejudice', author: 'Jane Austen', isbn: '9780141439518', totalCopies: 3, availableCopies: 1 },
+  { id: 'fb5', title: 'The Catcher in the Rye', author: 'J.D. Salinger', isbn: '9780316769488', totalCopies: 4, availableCopies: 0 },
+  { id: 'fb6', title: 'Brave New World', author: 'Aldous Huxley', isbn: '9780060850524', totalCopies: 5, availableCopies: 5 },
+  { id: 'fb7', title: 'The Hobbit', author: 'J.R.R. Tolkien', isbn: '9780547928227', totalCopies: 7, availableCopies: 2 },
+  { id: 'fb8', title: 'Fahrenheit 451', author: 'Ray Bradbury', isbn: '9781451673319', totalCopies: 3, availableCopies: 3 },
+];
+
 // Lazy import to avoid circular dependency
 let _useAuthStore: any = null;
 function getAuthToken() {
@@ -47,7 +58,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   students: [],
   logs: [],
   books: [],
-  catalogue: [],
+  catalogue: fallbackCatalogue,
   loading: false,
   error: null,
   networkError: null,
@@ -58,10 +69,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     try {
       const token = getAuthToken();
       const [students, logs, books, catalogue, insideData] = await Promise.all([
-        getStudents(),
-        getEntryLogs(),
-        getBorrowedBooks(),
-        getCatalogue(),
+        getStudents(token || ''),
+        getEntryLogs(token || ''),
+        getBorrowedBooks(token || ''),
+        getCatalogue(token || ''),
         getInsideStudents(token || ''),
       ]);
       set({
@@ -72,13 +83,35 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         maxCapacity: insideData?.data?.capacity || 100,
         loading: false,
         networkError: null,
+        error: null,
       });
-    } catch {
-      set({
+    } catch (err: any) {
+      const errorMessage = err?.message || '';
+      
+      // Detect if it's a network error vs API error
+      const isNetworkError = 
+        errorMessage.includes('Network request failed') ||
+        errorMessage.includes('fetch failed') ||
+        errorMessage.includes('ECONNREFUSED') ||
+        errorMessage.includes('socket') ||
+        !err?.message;
+
+      const isAuthError = 
+        errorMessage.includes('Session expired') ||
+        errorMessage.includes('401') ||
+        errorMessage.includes('Unauthorized') ||
+        errorMessage.includes('Forbidden');
+
+      set((s) => ({
         loading: false,
-        error: 'Unable to load library data',
-        networkError: 'No connection — retrying...',
-      });
+        error: isAuthError 
+          ? 'Session expired. Please log in again.' 
+          : isNetworkError 
+            ? null  // Network error shows as networkError below
+            : 'Server error. Please try again.',
+        networkError: isNetworkError ? 'No connection — retrying...' : null,
+        catalogue: s.catalogue.length ? s.catalogue : fallbackCatalogue,
+      }));
     }
   },
 

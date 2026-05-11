@@ -1,6 +1,7 @@
 import { NativeModules, Platform } from 'react-native';
 
 const DEFAULT_FALLBACK_URL = 'http://localhost:3000/api';
+const PHYSICAL_DEVICE_URL = 'http://192.168.1.10:3000/api';
 
 function normalizeHostFromScriptUrl(scriptUrl?: string) {
   if (!scriptUrl) {
@@ -26,15 +27,15 @@ export function resolveApiBaseUrl(
 
   if (__DEV__) {
     const host = normalizeHostFromScriptUrl(scriptUrl);
-    if (host) {
+    if (host && host !== 'localhost' && !host.includes('127.0.0.1')) {
       return `http://${host}:3000/api`;
     }
 
     if (Platform.OS === 'android') {
-      return 'http://10.0.2.2:3000/api';
+      return PHYSICAL_DEVICE_URL;
     }
 
-    return DEFAULT_FALLBACK_URL;
+    return PHYSICAL_DEVICE_URL;
   }
 
   return DEFAULT_FALLBACK_URL;
@@ -43,3 +44,5 @@ export function resolveApiBaseUrl(
 export const BASE_URL = resolveApiBaseUrl(
   NativeModules?.SourceCode?.scriptURL,
 );
+
+console.log('🔗 API Base URL:', BASE_URL);

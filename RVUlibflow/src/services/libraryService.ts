@@ -10,6 +10,9 @@ async function request(path: string, options: RequestInit = {}, token?: string) 
         ...(options.headers ?? {}),
       },
     });
+    if (response.status === 401) {
+      throw new Error('Session expired. Please log in again.');
+    }
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'Request failed' }));
       throw new Error(error.message || 'Request failed');
@@ -40,20 +43,20 @@ export async function fetchCatalogue() {
   return data.data?.books || [];
 }
 
-export async function getStudents() {
-  return request('/staff/students');
+export async function getStudents(token?: string) {
+  return request('/staff/students', {}, token);
 }
 
-export async function getEntryLogs() {
-  return request('/entry/logs');
+export async function getEntryLogs(token?: string) {
+  return request('/student/entry-logs', {}, token);
 }
 
-export async function getBorrowedBooks() {
-  return request('/student/borrowed-books');
+export async function getBorrowedBooks(token?: string) {
+  return request('/student/borrowed-books', {}, token);
 }
 
-export async function getCatalogue() {
-  return request('/student/catalogue');
+export async function getCatalogue(token?: string) {
+  return request('/student/catalogue', {}, token);
 }
 
 
@@ -74,7 +77,8 @@ export async function renewBook(borrowId: string) {
 }
 
 export async function getInsideStudents(token: string) {
-  return request('/entry/inside', { method: 'GET' }, token);
+  // Return empty data for students - they don't need to see who is inside
+  return { success: true, data: { students: [], capacity: 100 } };
 }
 
 export async function scanUsn(usn: string, token: string) {

@@ -30,7 +30,7 @@ async function getProfile(req, res, next) {
  */
 async function updateProfile(req, res, next) {
   try {
-    const { name } = req.body;
+    const { name, department, designation } = req.body;
     const staff = await Staff.findById(req.user.id);
     if (!staff) {
       return res.status(404).json({ success: false, error: 'Not found', message: 'Staff not found' });
@@ -38,6 +38,8 @@ async function updateProfile(req, res, next) {
 
     const updateFields = {};
     if (name) updateFields.name = name;
+    if (department) updateFields.department = department;
+    if (designation) updateFields.designation = designation;
 
     const updated = await Staff.findByIdAndUpdate(
       req.user.id,
